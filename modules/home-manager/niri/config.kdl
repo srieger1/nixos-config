@@ -34,6 +34,16 @@ input {
     scale 1
 }
 
+// Monitor arrangement: external Dell sits left of the laptop panel and ~300px
+// higher. Matched by make/model/serial (not connector), so it holds on any port.
+// Dell is 3440 wide -> x=-3440; panel stays at 0,0 (logical 1536x960 @1.25).
+output "Dell Inc. DELL U3417W 660X873212NL" {
+    position x=-3440 y=-300
+}
+output "eDP-1" {
+    position x=0 y=0
+}
+
 layout {
     // Transparent workspace background so noctalia's stationary wallpaper
     // (noctalia-wallpaper layer in the backdrop) stays visible.

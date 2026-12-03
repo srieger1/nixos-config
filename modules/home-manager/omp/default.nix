@@ -19,7 +19,9 @@ let
       #advisor = "openrouter/z-ai/glm-5.2:free:high";
       ## advisor without :high — Review-Turns fire for every Primary change
       ## Deep-Thinking 5x cost/lag without quality improvement (triaged 9/2026)
-      advisor = "openrouter/z-ai/glm-5.3-flash";
+      # 2026-12-02: advisor runaway loop cost $29.94/day (2401 requests,
+      # 97% cache-read at glm paid rates) — move advisor to the free model.
+      advisor = "openrouter/google/gemma-4-26b-a4b-it:free";
       tiny = "openrouter/nvidia/nemotron-3.5-lightning:free:high";
       smol = "openrouter/google/gemma-4-26b-a4b-it:free:high";
     };
