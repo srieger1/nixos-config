@@ -15,7 +15,7 @@
  # wired for cardassia, so until caladan gets it the env file is a plain
  # 0600 file in ~/.config/private — same trust level as the SSH keys there.
 
- { inputs, ... }:
+ { inputs, pkgs, lib, ... }:
  {
    imports = [ inputs.hermes-agent.homeManagerModules.default ];
 
@@ -26,6 +26,13 @@
 
    services.hermes-agent = {
      enable = true;
+
+     # pmPackages rebuilt against the current nixpkgs-unstable patchelf —
+     # the upstream package alone doesn't build on 0.15.2/0.19.3+
+     # (./hermes-package.nix, nixpkgs-unstable comment in flake.nix).
+     # Covers CLI, gateway AND the desktop chain (renderer/node-gyp build on
+     # pmPackages.node).
+     package = (import ./hermes-package.nix { inherit lib; }) inputs.hermes-agent.packages.${pkgs.system};
      # Gateway moved to omnius (2026-11-08): the Matrix channel now runs on the
      # dedicated agent VM. Two gateways with the same Matrix account would
      # answer every message twice.
