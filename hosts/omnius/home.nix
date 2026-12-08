@@ -12,9 +12,41 @@
 {
   config,
   pkgs,
+  lib,
   inputs,
   ...
 }:
+let
+  # hermes-agent wraps nixpkgs' patchelf with a fetchpatch (see the comment
+  # on the nixpkgs-unstable input in ../../flake.nix) that only applies to
+  # patchelf 0.19.2 source. On any other nixpkgs patchelf (0.15.2 today,
+  # 0.19.3+ later) the patch breaks the pm-* derivations, so strip it —
+  # 0.15.2 predates the regression, 0.19.3+ already contains the fix.
+  # Once hermes-agent ships a conditional/dropped patch, this filter is a
+  # no-op and the whole let can go away.
+  compatiblePatchelf =
+    dependency:
+    if (dependency.pname or "") == "patchelf" && (dependency.version or "") != "0.19.2" then
+      dependency.overrideAttrs (previous: {
+        patches = lib.filter (
+          patch:
+          !(
+            lib.isAttrs patch && (patch.name or "") == "patchelf-fix-executable-header-load-overlap.patch"
+          )
+        ) (previous.patches or [ ]);
+      })
+    else
+      dependency;
+
+  hermesPackage = inputs.hermes-agent.packages.${pkgs.system}.default.override (previous: {
+    pmPackages = builtins.mapAttrs (
+      _: pkg:
+      pkg.overrideAttrs (old: {
+        nativeBuildInputs = map compatiblePatchelf (old.nativeBuildInputs or [ ]);
+      })
+    ) previous.pmPackages;
+  });
+in
 {
   home.username = "flex";
   home.homeDirectory = "/home/flex";
@@ -34,6 +66,10 @@
   services.hermes-agent = {
     enable = true;
     gateway.enable = true;
+
+    # pmPackages built against the current nixpkgs-unstable patchelf —
+    # see `compatiblePatchelf` above.
+    package = hermesPackage;
 
     # Same model/provider layout as caladan's hermes.nix, but NO local ollama
     # fallback: omnius has no ollama (no GPU), and caladan sits in the
