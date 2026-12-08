@@ -769,6 +769,12 @@ in
   #  enableSSHSupport = true;
   #};
 
+  # support appimage - e.g., for copperline
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
   programs = {
     fuse.userAllowOther = true;
     mtr.enable = true;
