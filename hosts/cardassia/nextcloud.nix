@@ -48,7 +48,9 @@
             proxy_set_header Host $host;
           }
           # main websocket
-          location ~ ^/cool/(.*)/ws$ {
+          # Collabora 26.x uses /cool/ws?WOPISrc=... (old: /cool/<WOPISrc>/ws);
+          # the old regex ^/cool/(.*)/ws$ missed it -> fell through to ^/(c|l)ool without Upgrade -> 400
+          location ~ ^/cool/(.*/)?ws$ {
             proxy_pass http://127.0.0.1:9980;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "Upgrade";
