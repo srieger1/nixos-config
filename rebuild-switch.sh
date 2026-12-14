@@ -54,7 +54,17 @@ git diff
 echo
 read -r -e -p "Commit message [rebuild - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
 COMMIT_MSG=${COMMIT_MSG:-"rebuild - $HOSTNAME"}
-pushd $FLAKE && git pull --rebase --autostash && (git commit -a -m "$COMMIT_MSG" || true) && popd
+# A failed pull must abort: otherwise the rebuild silently re-applies the old
+# checkout (cardassia 2026-12: empty forwarded ssh agent -> no GitHub access
+# -> "rebuild" with DIFF 0 bytes since 2026-11-27, looked like success).
+pushd $FLAKE
+if ! git pull --rebase --autostash; then
+  echo "ERROR: git pull in $FLAKE failed — aborting (not rebuilding a stale checkout)." >&2
+  echo "  On cardassia: check the deploy key (git config core.sshCommand in ~/flexos) or the forwarded ssh-agent (ssh-add -l)." >&2
+  exit 1
+fi
+git commit -a -m "$COMMIT_MSG" || true
+popd
 
 PRIVATE_SYNC="$HOME/.config/flexos-private-sync"
 [ -d "$PRIVATE_SYNC/.git" ] && (cd "$PRIVATE_SYNC" && git pull --rebase --autostash)

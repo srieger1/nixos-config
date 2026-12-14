@@ -61,7 +61,16 @@ echo
 read -r -e -p "Commit message [update - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
 COMMIT_MSG=${COMMIT_MSG:-"update - $HOSTNAME"}
 
-pushd $FLAKE && git pull --rebase --autostash && (git commit -a -m "$COMMIT_MSG" || true) && popd
+# A failed pull must abort (see rebuild-switch.sh: cardassia rebuilt a stale
+# checkout for weeks because of an empty forwarded ssh agent).
+pushd $FLAKE
+if ! git pull --rebase --autostash; then
+  echo "ERROR: git pull in $FLAKE failed — aborting (not updating a stale checkout)." >&2
+  echo "  On cardassia: check the deploy key (git config core.sshCommand in ~/flexos) or the forwarded ssh-agent (ssh-add -l)." >&2
+  exit 1
+fi
+git commit -a -m "$COMMIT_MSG" || true
+popd
 
 # Pull the private ssh-config sync repo (modules/home-manager/ssh reads it
 # at build time). Not fatal if it isn't cloned yet on this host — see
