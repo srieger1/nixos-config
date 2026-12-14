@@ -30,16 +30,16 @@ case "$TARGET" in
   cardassia) MODE="cardassia-ssh" ;;
   rura-penthe|omnius)
     if [ "$HOST" != "caladan" ]; then
-      echo "FEHLER: $TARGET wird von caladan aus gebaut und deployt." >&2
-      echo "  Auf caladan ausführen:  $0 $TARGET" >&2
+      echo "ERROR: $TARGET is built and deployed from caladan." >&2
+      echo "  Run on caladan:  $0 $TARGET" >&2
       exit 1
     fi
     MODE="remote-deploy"
     ;;
   *)
-    echo "Unbekanntes Ziel: '$TARGET'" >&2
-    echo "Unterstützt: caladan, giedi-prime, cardassia, rura-penthe, omnius" >&2
-    echo "(lokal auf dem jeweiligen Host, cardassia/rura-penthe/omnius wie oben)" >&2
+    echo "Unknown target: '$TARGET'" >&2
+    echo "Supported: caladan, giedi-prime, cardassia, rura-penthe, omnius" >&2
+    echo "(locally on the respective host, cardassia/rura-penthe/omnius as above)" >&2
     exit 1
     ;;
 esac
@@ -90,7 +90,7 @@ if [ "$MODE" = "remote-deploy" ]; then
   # Remote build + deploy from caladan (server ⇒ switch), then push the new
   # closure to the attic cache for GC recovery / fast pulls.
   if ! nixos-rebuild switch --flake "$FLAKE#$TARGET" --target-host "root@$TARGET" | tee -a $LOG; then
-    echo "Deploy auf $TARGET fehlgeschlagen" >&2
+    echo "Deploy to $TARGET failed" >&2
     exit 1
   fi
   TGL=$(nix eval --raw "$FLAKE#nixosConfigurations.$TARGET.config.system.build.toplevel")
