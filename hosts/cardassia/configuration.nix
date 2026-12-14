@@ -58,7 +58,15 @@
   # Split-DNS via systemd-resolved (26.9.2026): global DNS = private.nameservers,
   # tailscale registers 100.100.100.100 per link, only for 100.64/10 + MagicDNS.
   # Previously tailscale rewrote /etc/resolv.conf and displaced the LAN DNS.
-  services.resolved.enable = true;
+  #services.resolved.enable = true;
+  # Reverted 14.12.2026: resolved got stuck on a broken nameserver (.249,
+  # "degraded feature set TCP" -> every lookup EBADMSG) and never failed over
+  # to the working one -> no DNS, ddclient couldn't update cardassia3.homeip.net.
+  # Now: plain glibc resolv.conf + tailscale --accept-dns=false (see below);
+  # cardassia doesn't need MagicDNS names. Short timeout so a dead server
+  # only costs ~1s before glibc tries the next one.
+  services.resolved.enable = false;
+  networking.resolvconf.extraOptions = [ "timeout:1" "attempts:2" ];
   #networking.networkmanager.appendNameservers = private.nameservers;
 
   # Set your time zone.
@@ -138,6 +146,8 @@
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
   services.tailscale.enable = true;
+  # keep tailscale from rewriting /etc/resolv.conf (no resolved on cardassia, see above)
+  services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 
   # http://<static-ip>:8082
   services.homepage-dashboard = {
