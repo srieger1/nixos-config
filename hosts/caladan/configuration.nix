@@ -727,7 +727,6 @@ in
     #libfido2
     dnsmasq
     ebtables
-    bridge-utils
     #lan-mouse_git # chaotic # dead
     lan-mouse
     #gnomeExtensions.appindicator
