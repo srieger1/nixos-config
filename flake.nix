@@ -191,6 +191,17 @@
           inputs.containerlab.nixosModules.default
         ];
       };
+      # Bare-metal GPU workstation (RX 7900 XTX, ROCm + Vulkan): omnius'
+      # agent toolset plus a local ollama, no hermes gateway. Not always on.
+      # Unstable for the same reasons as omnius (agent CLIs, current ROCm).
+      deep-thought = mkHost {
+        hostname = "deep-thought";
+        nixpkgsFlake = nixpkgs-unstable;
+        homeManagerInput = inputs.home-manager-unstable;
+        extraModules = [
+          inputs.containerlab.nixosModules.default
+        ];
+      };
     };
     # Proxmox VMA backup archives (vzdump-qemu-<host>.vma.zst) built from each
     # host's own eval, importable with `qmrestore`. Same NixOS config as the

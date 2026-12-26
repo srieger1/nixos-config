@@ -16,6 +16,8 @@
 #   omnius                 same as rura-penthe: build on caladan, deploy
 #                          via nixos-rebuild switch --target-host, then
 #                          attic push. From any other host: abort.
+#   deep-thought           same as omnius (GPU workstation, not always on:
+#                          woken via Wake-on-LAN first if it does not answer).
 #
 # Without `set -o pipefail`, `if ! nh os boot ... | tee` would test tee's
 # exit status — a build failure would be swallowed and a broken flake.lock
@@ -35,7 +37,7 @@ MODE="local"
 case "$TARGET" in
   "$HOST") MODE="local" ;;
   cardassia) MODE="cardassia-ssh" ;;
-  rura-penthe|omnius)
+  rura-penthe|omnius|deep-thought)
     if [ "$HOST" != "caladan" ]; then
       echo "ERROR: $TARGET is built and deployed from caladan." >&2
       echo "  Run on caladan:  $0 $TARGET" >&2
@@ -45,8 +47,8 @@ case "$TARGET" in
     ;;
   *)
     echo "Unknown target: '$TARGET'" >&2
-    echo "Supported: caladan, giedi-prime, cardassia, rura-penthe, omnius" >&2
-    echo "(locally on the respective host, cardassia/rura-penthe/omnius as above)" >&2
+    echo "Supported: caladan, giedi-prime, cardassia, rura-penthe, omnius, deep-thought" >&2
+    echo "(locally on the respective host, cardassia/rura-penthe/omnius/deep-thought as above)" >&2
     exit 1
     ;;
 esac
@@ -103,6 +105,16 @@ UPDATE_FLAG=""
 echo "===== UPDATE ($TARGET) ===== $DATE" >>$LOG
 
 if [ "$MODE" = "remote-deploy" ]; then
+  # deep-thought suspends when idle (hosts/deep-thought/idle-suspend.nix):
+  # wake it via magic packet (LAN only) and wait for ssh.
+  if [ "$TARGET" = "deep-thought" ] && ! ssh -o ConnectTimeout=5 -o BatchMode=yes "root@$TARGET" true 2>/dev/null; then
+    echo "deep-thought not reachable — sending Wake-on-LAN" >&2
+    nix shell nixpkgs#wakeonlan -c wakeonlan d8:5e:d3:58:12:74
+    for _ in $(seq 1 24); do
+      ssh -o ConnectTimeout=5 -o BatchMode=yes "root@$TARGET" true 2>/dev/null && break
+      sleep 5
+    done
+  fi
   # Remote build + deploy from caladan. Server ⇒ switch (activates
   # immediately), matching the documented deploy command.
   if ! nixos-rebuild switch --flake "$FLAKE#$TARGET" --target-host "root@$TARGET" | tee -a $LOG; then

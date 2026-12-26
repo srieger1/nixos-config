@@ -1,0 +1,117 @@
+# Suspend deep-thought only when it is really unused.
+#
+# GNOME's own idle suspend (gsd-power, 15 min) only watches local
+# keyboard/mouse input: it suspended the machine mid-deploy over SSH
+# (2026-12-26). So GNOME/GDM auto-suspend is OFF, and this timer decides
+# instead. "In use" = any of:
+#   - local desktop input within the idle window (Mutter IdleMonitor)
+#   - an established SSH connection (interactive, nixos-rebuild, scp, ...)
+#   - a coding agent CLI running (claude, omp, opencode, pi — paseo sessions)
+#   - a model loaded in ollama (KEEP_ALIVE 15m keeps it awake after use)
+#   - the 7900 XTX busy (gpu_busy_percent above threshold)
+#   - a running docker container (containerlab labs)
+#   - a sleep-blocking inhibitor (`systemd-inhibit --what=sleep ...`)
+# Only after IDLE_MINUTES without any of these: systemctl suspend.
+# Wake again via Wake-on-LAN (enp5s0, MAC d8:5e:d3:58:12:74).
+{ pkgs, lib, ... }:
+let
+  idleMinutes = 30;
+  gpuBusyThreshold = 15; # percent
+  stateDir = "/run/idle-suspend";
+
+  check = pkgs.writeShellApplication {
+    name = "idle-suspend-check";
+    runtimeInputs = with pkgs; [ coreutils gnugrep gawk jq procps iproute2 systemd curl docker glib util-linux ];
+    text = ''
+      mkdir -p ${stateDir}
+      last="${stateDir}/last-busy"
+      now=$(date +%s)
+      [ -f "$last" ] || echo "$now" > "$last"
+
+      busy() { echo "busy: $1"; echo "$now" > "$last"; exit 0; }
+
+      # SSH connections (inbound :22).
+      if [ -n "$(ss -Htn state established '( sport = :22 )')" ]; then busy ssh; fi
+
+      # Coding agent CLIs of user flex.
+      if pgrep -u flex -x 'claude|omp|opencode|pi' >/dev/null; then busy agent; fi
+
+      # ollama with a loaded model.
+      if curl -fsS --max-time 3 http://127.0.0.1:11434/api/ps 2>/dev/null | grep -q '"name"'; then busy ollama; fi
+
+      # GPU load (any amdgpu card exposing gpu_busy_percent).
+      for f in /sys/class/drm/card*/device/gpu_busy_percent; do
+        [ -r "$f" ] || continue
+        if [ "$(cat "$f")" -ge ${toString gpuBusyThreshold} ]; then busy "gpu $f"; fi
+      done
+
+      # Running containers.
+      if [ -S /run/docker.sock ] && [ -n "$(docker ps -q 2>/dev/null)" ]; then busy docker; fi
+
+      # Explicit sleep-blocking inhibitors (GNOME's own are 'delay' or
+      # handle-* only, so they don't count).
+      # ListInhibitors → [[what, who, why, mode, uid, pid], ...]
+      if busctl --json=short call org.freedesktop.login1 /org/freedesktop/login1 \
+           org.freedesktop.login1.Manager ListInhibitors 2>/dev/null \
+         | jq -e '.data[0] | any(.[3] == "block" and (.[0] | split(":") | index("sleep")))' >/dev/null; then
+        busy inhibitor
+      fi
+
+      # Local desktop input: Mutter idle time of every graphical session.
+      for uid in $(loginctl list-sessions --no-legend | awk '{print $2}' | sort -u); do
+        bus="/run/user/$uid/bus"
+        [ -S "$bus" ] || continue
+        user=$(id -nu "$uid")
+        ms=$(runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+               gdbus call --session --dest org.gnome.Mutter.IdleMonitor \
+               --object-path /org/gnome/Mutter/IdleMonitor/Core \
+               --method org.gnome.Mutter.IdleMonitor.GetIdletime 2>/dev/null \
+             | grep -oE '[0-9]+' | head -1 || true)
+        if [ -n "$ms" ] && [ "$ms" -lt $(( ${toString idleMinutes} * 60 * 1000 )) ]; then busy "desktop $user"; fi
+      done
+
+      idle=$(( now - $(cat "$last") ))
+      echo "idle for $(( idle / 60 )) min"
+      if [ "$idle" -ge $(( ${toString idleMinutes} * 60 )) ]; then
+        echo "suspending"
+        systemctl suspend
+      fi
+    '';
+  };
+in
+{
+  # GNOME (user session) and GDM greeter must not suspend on their own.
+  services.displayManager.gdm.autoSuspend = false;
+  programs.dconf.profiles.user.databases = [
+    {
+      settings."org/gnome/settings-daemon/plugins/power" = {
+        sleep-inactive-ac-type = "nothing";
+        sleep-inactive-battery-type = "nothing";
+      };
+    }
+  ];
+
+  systemd.services.idle-suspend = {
+    description = "Suspend when deep-thought is not in use";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe check;
+    };
+  };
+  systemd.timers.idle-suspend = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "10min";
+      OnUnitActiveSec = "5min";
+    };
+  };
+
+  # After resume the idle clock starts over (otherwise the stale timestamp
+  # from before suspend would trigger an immediate re-suspend).
+  powerManagement.resumeCommands = ''
+    mkdir -p ${stateDir}; date +%s > ${stateDir}/last-busy
+  '';
+
+  # Wake-on-LAN (magic packet) on the onboard NIC.
+  networking.interfaces.enp5s0.wakeOnLan.enable = true;
+}
