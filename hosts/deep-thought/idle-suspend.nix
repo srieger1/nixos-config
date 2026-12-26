@@ -9,7 +9,8 @@
 #   - a coding agent CLI running (claude, omp, opencode, pi — paseo sessions)
 #   - a model loaded in ollama (KEEP_ALIVE 15m keeps it awake after use)
 #   - the 7900 XTX busy (gpu_busy_percent above threshold)
-#   - a running docker container (containerlab labs)
+#   - an open client connection to the Strata API (8080/8081)
+#   - a running docker container other than strata-* (containerlab labs)
 #   - a sleep-blocking inhibitor (`systemd-inhibit --what=sleep ...`)
 # Only after IDLE_MINUTES without any of these: systemctl suspend.
 # Wake again via Wake-on-LAN (enp5s0, MAC d8:5e:d3:58:12:74).
@@ -45,8 +46,12 @@ let
         if [ "$(cat "$f")" -ge ${toString gpuBusyThreshold} ]; then busy "gpu $f"; fi
       done
 
-      # Running containers.
-      if [ -S /run/docker.sock ] && [ -n "$(docker ps -q 2>/dev/null)" ]; then busy docker; fi
+      # Strata API in use (open client connections to 8080/8081). The strata
+      # containers themselves run permanently and don't count as "busy".
+      if [ -n "$(ss -Htn state established '( sport = :8080 or sport = :8081 )')" ]; then busy strata-api; fi
+
+      # Running containers other than strata (containerlab labs etc.).
+      if [ -S /run/docker.sock ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qv '^strata-'; then busy docker; fi
 
       # Explicit sleep-blocking inhibitors (GNOME's own are 'delay' or
       # handle-* only, so they don't count).

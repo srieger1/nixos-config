@@ -200,6 +200,9 @@
         homeManagerInput = inputs.home-manager-unstable;
         extraModules = [
           inputs.containerlab.nixosModules.default
+          # strata API key (secrets/deep-thought.yaml); sops-nix follows the
+          # stable nixpkgs input, its module works on unstable too.
+          inputs.sops-nix.nixosModules.sops
         ];
       };
     };

@@ -28,6 +28,7 @@
   imports = [
     ./hardware-configuration.nix
     ./idle-suspend.nix # suspend only when unused, WoL
+    ./strata.nix # local LLMs (Qwen4, Muse-Glimmer) over the tailnet, API key via sops
   ];
 
   # claude-code is unfree.
