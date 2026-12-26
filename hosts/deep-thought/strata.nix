@@ -65,6 +65,16 @@ in
     mode = "0440";
   };
 
+  # hermes reads the Strata key as OPENAI_API_KEY (its lmstudio provider),
+  # via an env file it merges into ~/.hermes/.env at activation.
+  sops.templates."hermes-strata.env" = {
+    content = ''
+      OPENAI_API_KEY=${config.sops.placeholder."strata/api-key"}
+    '';
+    owner = "flex";
+    mode = "0400";
+  };
+
   systemd.tmpfiles.rules = [ "d ${dataDir} 0750 root root -" ];
 
   virtualisation.oci-containers = {
