@@ -160,6 +160,20 @@
     pi-coding-agent
     opencode
     paseo
+    # Reverse-engineering CLI + MCP server (as in Shochraos/Nixfiles; his
+    # wrapper additionally bundles ghidra + frida — not done here yet).
+    rea
+
+    # llama.cpp: ROCm build as the default (llama-server, llama-cli, ...),
+    # the Vulkan (RADV) build alongside with a -vulkan suffix
+    # (llama-server-vulkan, ...) — same binary names otherwise collide.
+    llama-cpp-rocm
+    (pkgs.runCommand "llama-cpp-vulkan-suffixed" { } ''
+      mkdir -p $out/bin
+      for f in ${pkgs.llama-cpp-vulkan}/bin/*; do
+        ln -s "$f" "$out/bin/$(basename "$f")-vulkan"
+      done
+    '')
 
     # GPU diagnostics: rocminfo/rocm-smi (ROCm), vulkaninfo (RADV), clinfo
     # (OpenCL), nvtop (usage).
