@@ -31,8 +31,11 @@ let
   keyInContainer = "/run/strata-api-key";
   keyOnHost = config.sops.secrets."strata/api-key".path;
 
-  mkStrata = { port, environment }: {
+  mkStrata = { name, port, environment }: {
     inherit image;
+    # Unit name = container name (default would be docker-<name>), so the
+    # systemd.services.<name> overrides below hit the real unit.
+    serviceName = name;
     autoStart = false;
     volumes = [ "${dataDir}:/data" ];
     environment = environment // {
@@ -68,6 +71,7 @@ in
     backend = "docker";
     containers = {
       strata-qwen4 = mkStrata {
+        name = "strata-qwen4";
         port = 8080;
         environment = {
           FAMILY = "qwen4-35b-a3b";
@@ -79,6 +83,7 @@ in
         };
       };
       strata-glimmer = mkStrata {
+        name = "strata-glimmer";
         port = 8081;
         environment = {
           FAMILY = "glimmer";

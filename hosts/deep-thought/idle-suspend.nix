@@ -9,7 +9,8 @@
 #   - a coding agent CLI running (claude, omp, opencode, pi — paseo sessions)
 #   - a model loaded in ollama (KEEP_ALIVE 15m keeps it awake after use)
 #   - the 7900 XTX busy (gpu_busy_percent above threshold)
-#   - an open client connection to the Strata API (8080/8081)
+#   - an open client connection to the Strata API (8080/8081), or a strata
+#     unit still downloading/loading its model (running, /health not OK)
 #   - a running docker container other than strata-* (containerlab labs)
 #   - a sleep-blocking inhibitor (`systemd-inhibit --what=sleep ...`)
 # Only after IDLE_MINUTES without any of these: systemctl suspend.
@@ -49,6 +50,14 @@ let
       # Strata API in use (open client connections to 8080/8081). The strata
       # containers themselves run permanently and don't count as "busy".
       if [ -n "$(ss -Htn state established '( sport = :8080 or sport = :8081 )')" ]; then busy strata-api; fi
+      # A strata unit that runs but isn't healthy yet is downloading or
+      # loading its model (first start: tens of GB) — don't suspend then.
+      for s in strata-qwen4:8080 strata-glimmer:8081; do
+        if systemctl is-active --quiet "''${s%%:*}" \
+           && ! curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:''${s##*:}/health"; then
+          busy "''${s%%:*} loading"
+        fi
+      done
 
       # Running containers other than strata (containerlab labs etc.).
       if [ -S /run/docker.sock ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qv '^strata-'; then busy docker; fi
