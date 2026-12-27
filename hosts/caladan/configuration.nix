@@ -659,15 +659,21 @@ in
     enable = true;
     remotes = [
       { name = "flathub"; location = "https://dl.flathub.org/repo/flathub.flatpakrepo"; }
-      {
-        name = "threema-desktop";
-        location = "https://releases.threema.ch/flatpak/threema-desktop/";
-        gpg-import = "${./flatpak-keys/threema-desktop.gpg}";
-      }
+#      {
+#        name = "threema-desktop";
+#        location = "https://releases.threema.ch/flatpak/threema-desktop/";
+#        gpg-import = "${./flatpak-keys/threema-desktop.gpg}";
+#      }
     ];
     packages = [
       "org.libreoffice.LibreOffice"
-      { appId = "ch.threema.threema-desktop"; origin = "threema-desktop"; }
+      # 2026-12-27: Threema disabled (remote above too) — Threema's signing subkey
+      # 57140C27F527D8CA expired 2026-11-28, also in the key published in
+      # releases.threema.ch/…/ch.threema.threema-desktop.flatpakref, so
+      # flatpak-managed-install failed and nh refused the boot entry. App stays
+      # installed (additive-only list) but gets no updates. Re-enable once
+      # Threema ships a renewed key (refresh flatpak-keys/threema-desktop.gpg).
+      #{ appId = "ch.threema.threema-desktop"; origin = "threema-desktop"; }
       "com.bitwarden.desktop"
       #"com.blitterstudio.amiberry" # 2026-10-10: replaced by nixpkgs amiberry (fs-uae dropped, see emu section); list is additive-only, uninstall manually via `flatpak uninstall com.blitterstudio.amiberry`
       "com.github.IsmaelMartinez.teams_for_linux"
