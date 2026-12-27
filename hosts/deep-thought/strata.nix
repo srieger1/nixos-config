@@ -5,7 +5,7 @@
 # Two models, ONE at a time (each needs most of the 24 GiB VRAM):
 #   strata-qwen4    Qwen4-35B-A3B "Balanced" (22.6 GB) — default, starts at boot
 #                   http://deep-thought:8080/v1   (Anthropic API: http://deep-thought:8080)
-#   strata-glimmer  Muse-Glimmer 1.5 30B (text only) — on demand
+#   strata-glimmer  Muse-Glimmer 1.5 30B (vision, CPU picture reader) — on demand
 #                   http://deep-thought:8081/v1
 # Switch: `systemctl start strata-glimmer` (stops strata-qwen4 via Conflicts),
 # back with `systemctl start strata-qwen4`. flex may do that without sudo
@@ -102,9 +102,12 @@ in
           FAMILY = "glimmer";
           MODEL = "UD-Q4_K_XL";
           KV = "int8";
-          # The RX 7900 glimmer engine (0.1.94) has no picture reader:
-          # VISION=on only prints a warning and serves text anyway.
-          VISION = "off";
+          # Picture reader (mmproj) on the CPU: 0 VRAM, the whole card stays
+          # for the model. The launcher still prints "[!] Pictures could not
+          # be switched on … text only" (0.2.42) — FALSE ALARM: the engine
+          # logs "vision mmproj loaded on CPU/RAM" and answers image
+          # requests correctly (tested 2026-12-27).
+          VISION = "cpu";
         };
       };
     };

@@ -14,6 +14,7 @@
     ../../modules/home-manager/ssh
     ../../modules/home-manager/herdr
     ../../modules/home-manager/hermes.nix
+    ../../modules/home-manager/deep-thought-ai.nix # Strata on deep-thought for pi/omp/hermes/claude
     ../../modules/home-manager/nvim
   ];
 

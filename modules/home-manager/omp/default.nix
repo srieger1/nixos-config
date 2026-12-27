@@ -89,6 +89,31 @@ let
   # The "!..." apiKey is a shell-command resolver: omp uses trimmed stdout.
   # The key file itself stays outside the nix store (0600), so the closure
   # never contains the secret.
+  # Strata on deep-thought (tailnet, ../deep-thought-ai.nix): Qwen4 on :8080,
+  # Muse-Glimmer on :8081 (on demand, stops Qwen4). Key file written from
+  # sops (secrets/deep-thought.yaml), 0600, outside the store.
+  strataKey = "!cat ${config.home.homeDirectory}/.config/private/strata-deep-thought.key";
+  strataProvider = port: id: name: input: {
+    baseUrl = "http://deep-thought:${toString port}/v1";
+    api = "openai-completions";
+    apiKey = strataKey;
+    compat.supportsDeveloperRole = false;
+    models = [
+      {
+        inherit id name input;
+        reasoning = true;
+        contextWindow = 131072;
+        maxTokens = 16384;
+        thinking = {
+          mode = "effort";
+          efforts = [ "minimal" "low" "medium" "high" ];
+          defaultLevel = "medium";
+        };
+        cost = { input = 0; output = 0; cacheRead = 0; cacheWrite = 0; };
+      }
+    ];
+  };
+
   ompModels = (pkgs.formats.yaml { }).generate "models.yml" {
     providers.gwdg-saia = {
       baseUrl = "https://chat-ai.academiccloud.de/v1";
@@ -97,12 +122,19 @@ let
       apiKey = "!cat ${config.home.homeDirectory}/.config/openai-api-keys/gwdg-academiccloud-coco-saia.key";
       discovery.type = "openai-models-list";
     };
+    providers.deep-thought = strataProvider 8080 "qwen4-35b-a3b-balanced" "Qwen4-35B-A3B (Strata, deep-thought)" [ "text" ];
+    providers.deep-thought-glimmer = strataProvider 8081 "glimmer-ud-q4_k_xl" "Muse-Glimmer 1.5 30B (Strata, deep-thought)" [ "text" "image" ];
   };
 
-  ompFlexnetAi = (pkgs.formats.yaml { }).generate "omp-flexnet-ai.yml" {
+  # 2026-12-27: omp-flexnet-ai (LM Studio on the old Windows deep-thought,
+  # http://deep-thought:1234) removed — deep-thought is now NixOS with Strata,
+  # see omp-deep-thought.
+  ompDeepThought = (pkgs.formats.yaml { }).generate "omp-deep-thought.yml" {
     modelRoles = {
-      #default = "lm-studio/qwen/qwen3-30b-a3b-2507";
-      default = "lm-studio/unsloth/qwen3.8-27b";
+      default = "deep-thought/qwen4-35b-a3b-balanced";
+      advisor = "deep-thought/qwen4-35b-a3b-balanced";
+      smol = "deep-thought/qwen4-35b-a3b-balanced";
+      tiny = "deep-thought/qwen4-35b-a3b-balanced";
     };
     advisor.enabled = false;
     autolearn.enabled = false;
@@ -126,9 +158,8 @@ let
   ompCocoAiBin = pkgs.writeShellScriptBin "omp-coco-ai" ''
     exec omp --config ${ompCocoAi} "$@"
   '';
-  ompFlexnetAiBin = pkgs.writeShellScriptBin "omp-flexnet-ai" ''
-    export LM_STUDIO_BASE_URL=http://deep-thought:1234/v1
-    exec omp --config ${ompFlexnetAi} "$@"
+  ompDeepThoughtBin = pkgs.writeShellScriptBin "omp-deep-thought" ''
+    exec omp --config ${ompDeepThought} "$@"
   '';
 
   ompConfigPath = "${config.home.homeDirectory}/.omp/agent/nix-config.yml";
@@ -139,7 +170,7 @@ in
     ompClaudeBin
     ompGpu4Bin
     ompLocalAiBin
-    ompFlexnetAiBin
+    ompDeepThoughtBin
     ompCocoAiBin
   ];
 
