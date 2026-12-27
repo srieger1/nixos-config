@@ -6,7 +6,9 @@
 # instead. "In use" = any of:
 #   - local desktop input within the idle window (Mutter IdleMonitor)
 #   - an established SSH connection (interactive, nixos-rebuild, scp, ...)
-#   - a coding agent CLI running (claude, omp, opencode, pi — paseo sessions)
+#   - a coding agent CLI working (claude, omp, opencode, pi — paseo sessions):
+#     its process tree used >= agentCpuSeconds CPU since the last check;
+#     an agent idling at its prompt does not count
 #   - a model loaded in ollama (KEEP_ALIVE 15m keeps it awake after use)
 #   - the 7900 XTX busy (gpu_busy_percent above threshold)
 #   - an open client connection to the Strata API (8080/8081), or a strata
@@ -19,6 +21,7 @@
 let
   idleMinutes = 30;
   gpuBusyThreshold = 15; # percent
+  agentCpuSeconds = 5; # CPU seconds of agent process trees per check interval (5 min)
   stateDir = "/run/idle-suspend";
 
   check = pkgs.writeShellApplication {
@@ -32,11 +35,34 @@ let
 
       busy() { echo "busy: $1"; echo "$now" > "$last"; exit 0; }
 
+      # Coding agent CLIs of user flex — only when they actually work. A mere
+      # running process is not enough: an idle pi/claude left open in a paseo
+      # terminal kept the machine awake all night (2026-12-27). So: CPU time
+      # of all agent processes plus their descendants (shells, builds, ...;
+      # --cumulative adds already-exited children) since the previous check
+      # must exceed agentCpuSeconds. Runs first so the stored counter is
+      # updated on every check, not only when nothing else is busy.
+      cpufile="${stateDir}/agent-cpu"
+      roots=$(pgrep -u flex -x 'claude|omp|opencode|pi' | tr '\n' ' ' || true)
+      cpu=0
+      if [ -n "$roots" ]; then
+        cpu=$(ps -e --cumulative -o pid=,ppid=,times= | awk -v roots="$roots" '
+          { ppid[$1] = $2; t[$1] = $3 }
+          END {
+            n = split(roots, r, " "); for (i = 1; i <= n; i++) mark[r[i]] = 1
+            do { changed = 0
+              for (p in ppid) if (!(p in mark) && (ppid[p] in mark)) { mark[p] = 1; changed = 1 }
+            } while (changed)
+            s = 0; for (p in mark) s += t[p]; print s
+          }')
+      fi
+      prev=$(cat "$cpufile" 2>/dev/null || echo 0)
+      echo "$cpu" > "$cpufile"
+      delta=$(( cpu - prev ))
+      if [ "$delta" -ge ${toString agentCpuSeconds} ]; then busy "agent (''${delta}s cpu)"; fi
+
       # SSH connections (inbound :22).
       if [ -n "$(ss -Htn state established '( sport = :22 )')" ]; then busy ssh; fi
-
-      # Coding agent CLIs of user flex.
-      if pgrep -u flex -x 'claude|omp|opencode|pi' >/dev/null; then busy agent; fi
 
       # ollama with a loaded model.
       if curl -fsS --max-time 3 http://127.0.0.1:11434/api/ps 2>/dev/null | grep -q '"name"'; then busy ollama; fi
