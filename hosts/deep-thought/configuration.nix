@@ -143,6 +143,14 @@
 
   # One-time `sudo tailscale up --hostname=deep-thought` after first boot.
   services.tailscale.enable = true;
+  # tailscale's own iptables chain (ts-input, jumped to BEFORE nixos-fw)
+  # accepts EVERYTHING on tailscale0 — the interfaces."tailscale0" port
+  # lists above were therefore decorative (2026-12-27). nodivert: tailscale
+  # still creates its chains but doesn't hook them into INPUT/FORWARD, so the
+  # NixOS firewall decides; openFirewall opens its UDP port for direct
+  # (non-DERP) connections.
+  services.tailscale.openFirewall = true;
+  services.tailscale.extraSetFlags = [ "--netfilter-mode=nodivert" ];
 
   environment.systemPackages = with pkgs; [
     vim
