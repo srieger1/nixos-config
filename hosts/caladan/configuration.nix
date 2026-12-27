@@ -80,6 +80,12 @@ in
   systemd.network.wait-online.enable = false; 
   boot.initrd.systemd.network.wait-online.enable = false;
 
+  # Faster shutdown: cap how long systemd waits for a unit (and, in the final
+  # systemd-shutdown phase, for leftover processes) before SIGKILL. Default
+  # 90 s; a stray process otherwise blocks reboot for 1.5 min (2026-12-27).
+  systemd.settings.Manager.DefaultTimeoutStopSec = "30s";
+  systemd.user.settings.Manager.DefaultTimeoutStopSec = "15s";
+
   # hibernate support
   boot.resumeDevice = "/dev/disk/by-uuid/e6e6071d-2737-4f98-ac4f-7bddfc4e8a2d";
 

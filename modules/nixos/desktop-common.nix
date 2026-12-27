@@ -26,6 +26,14 @@
   virtualisation.libvirtd.enable = true;
   virtualisation.vswitch.enable = true;
   virtualisation.docker.enable = true;
+  # NixOS default liveRestore=true leaves containers running when dockerd
+  # stops, so at shutdown systemd has to kill them itself. containerlab nodes
+  # run `sleep infinity` as PID 1 of their PID namespace, which ignores
+  # SIGTERM -> systemd-shutdown waited the full 90 s ("Waiting for process:
+  # (sleep)", 2026-12-27). Without live-restore dockerd stops them on
+  # shutdown (SIGTERM, SIGKILL after 10 s). restart=always still brings them
+  # back at boot.
+  virtualisation.docker.liveRestore = false;
   users.extraGroups.docker.members = [ "flex" ];
 
   networking.networkmanager.enable = true;
