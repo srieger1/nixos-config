@@ -218,14 +218,19 @@ in
   ];
 
   # Set your time zone.
-  #time.timeZone = "Europe/Berlin";
-  services.automatic-timezoned.enable = true;
-  # Boot race: the daemon starts before geoclue is ready and dies with
-  # FDO(NoReply) -> red FAILED on the boot console. Retry until geoclue is up.
-  systemd.services.automatic-timezoned.serviceConfig = {
-    Restart = "on-failure";
-    RestartSec = 5;
-  };
+  # 2026-12-27: fixed zone again. automatic-timezoned (geoclue) rarely paid
+  # off (hardly ever in other zones) but kept failing: boot race with geoclue
+  # (FDO NoReply) and again on every switch when geoclue restarts — a failed
+  # unit makes nh skip the boot entry. When travelling:
+  # `sudo timedatectl set-timezone <Zone>` (or re-enable the block below).
+  time.timeZone = "Europe/Berlin";
+  #services.automatic-timezoned.enable = true;
+  ## Boot race: the daemon starts before geoclue is ready and dies with
+  ## FDO(NoReply) -> red FAILED on the boot console. Retry until geoclue is up.
+  #systemd.services.automatic-timezoned.serviceConfig = {
+  #  Restart = "on-failure";
+  #  RestartSec = 5;
+  #};
   time.hardwareClockInLocalTime = true;
 
   #services.xserver.videoDrivers = [ "nvidia" ];
