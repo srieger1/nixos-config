@@ -21,7 +21,7 @@ let
   # patchelf — see the comment on the nixpkgs-unstable input in
   # ../../flake.nix and ../../modules/home-manager/hermes-package.nix.
   hermesPackage = (import ../../modules/home-manager/hermes-package.nix { inherit lib; })
-    inputs.hermes-agent.packages.${pkgs.system};
+    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
   home.username = "flex";

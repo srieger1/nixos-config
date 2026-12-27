@@ -22,7 +22,7 @@ let
   # hermes-agent's pmPackages patched for the current nixpkgs-unstable
   # patchelf — see ../../flake.nix and ../../modules/home-manager/hermes-package.nix.
   hermesPackage = (import ../../modules/home-manager/hermes-package.nix { inherit lib; })
-    inputs.hermes-agent.packages.${pkgs.system};
+    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system};
 
   strataKeyFile = osConfig.sops.secrets."strata/api-key".path;
   strataUrl = "http://127.0.0.1:8080";

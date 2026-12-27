@@ -336,8 +336,12 @@ in
   services.printing.drivers = [ pkgs.gutenprint pkgs.cups-filters ]; 
 
   # Enable sound with pipewire. Base config (pulseaudio disabled, alsa/pulse
-  # compat) lives in modules/nixos/desktop-common.nix; jack is caladan-only.
-  services.pipewire.jack.enable = true;
+  # compat) lives in modules/nixos/desktop-common.nix.
+  # 2026-12-27: jack.enable removed — deprecated, it set LD_LIBRARY_PATH to
+  # pipewire's JACK libs for EVERY process (global impurity). No JACK app in
+  # this config; if one is needed, start it via `pw-jack <app>` (pipewire.jack
+  # output, in environment.systemPackages).
+  #services.pipewire.jack.enable = true;
 
   services.gnome.gnome-keyring.enable = true;
   # 2026-10-15 step 1: keyring unlock via PAM moves from gdm to greetd (GDM
@@ -723,6 +727,7 @@ in
   #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
   #  wget
     vim
+    pipewire.jack # pw-jack wrapper, see services.pipewire.jack note
     htop
     nautilus-python
     libimobiledevice # iphone
@@ -749,7 +754,7 @@ in
     noctalia # v5 native shell: bar/launcher/control-center/lock-screen, run by the
     # systemd --user service in modules/home-manager/niri/default.nix
     xwayland-satellite # XWayland app support under niri, https://wiki.nixos.org/wiki/Niri#XWayland_apps_not_working
-    inputs.muxus.packages.${pkgs.system}.default # SSH/RDP/VNC client with network-device workbench (own flake input, built from its pinned nixpkgs)
+    inputs.muxus.packages.${pkgs.stdenv.hostPlatform.system}.default # SSH/RDP/VNC client with network-device workbench (own flake input, built from its pinned nixpkgs)
   ];
 
   # conflicts with services.power-profiles-daemon.enable = true;

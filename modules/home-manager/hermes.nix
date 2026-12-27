@@ -32,7 +32,7 @@
      # (./hermes-package.nix, nixpkgs-unstable comment in flake.nix).
      # Covers CLI, gateway AND the desktop chain (renderer/node-gyp build on
      # pmPackages.node).
-     package = (import ./hermes-package.nix { inherit lib; }) inputs.hermes-agent.packages.${pkgs.system};
+     package = (import ./hermes-package.nix { inherit lib; }) inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system};
      # Gateway moved to omnius (2026-11-08): the Matrix channel now runs on the
      # dedicated agent VM. Two gateways with the same Matrix account would
      # answer every message twice.

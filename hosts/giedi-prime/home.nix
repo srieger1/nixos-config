@@ -16,7 +16,7 @@
     # paseo is not in nixos-26.05 yet — pull the CLI + daemon from the
     # pinned nixpkgs-unstable input (see flake.nix for the pin rationale).
     (import ../../modules/home-manager/paseo.nix {
-      pkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system};
+      pkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
     })
   ];
 }

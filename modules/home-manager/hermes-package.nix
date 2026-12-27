@@ -13,7 +13,7 @@
 # the filter finds nothing to remove. Delete this file when upstream adapts
 # — see the nixpkgs-unstable input comment in ../../flake.nix.
 #
-# Usage: (import ./hermes-package.nix { inherit lib; }) inputs.hermes-agent.packages.${pkgs.system}
+# Usage: (import ./hermes-package.nix { inherit lib; }) inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}
 # Pattern from github:Shochraos/nixfiles modules/features/ai/harness.nix.
 { lib }:
 hermesPackages:
