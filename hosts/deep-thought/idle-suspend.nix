@@ -26,7 +26,7 @@ let
 
   check = pkgs.writeShellApplication {
     name = "idle-suspend-check";
-    runtimeInputs = with pkgs; [ coreutils gnugrep gawk jq procps iproute2 systemd curl docker glib util-linux ];
+    runtimeInputs = with pkgs; [ coreutils gnugrep gnused gawk jq procps iproute2 systemd curl docker glib util-linux ];
     text = ''
       mkdir -p ${stateDir}
       last="${stateDir}/last-busy"
@@ -106,7 +106,9 @@ let
                gdbus call --session --dest org.gnome.Mutter.IdleMonitor \
                --object-path /org/gnome/Mutter/IdleMonitor/Core \
                --method org.gnome.Mutter.IdleMonitor.GetIdletime 2>/dev/null \
-             | grep -oE '[0-9]+' | head -1 || true)
+             | sed -nE 's/.*uint64 ([0-9]+).*/\1/p' || true)
+        # (not `grep -oE '[0-9]+' | head -1`: that picked the "64" of
+        # "uint64" → desktop always "busy" while a GNOME session ran)
         if [ -n "$ms" ] && [ "$ms" -lt $(( ${toString idleMinutes} * 60 * 1000 )) ]; then busy "desktop $user"; fi
       done
 
