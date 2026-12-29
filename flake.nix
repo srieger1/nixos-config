@@ -2,7 +2,7 @@
   description = "Nixos config flake";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     # hermes-agent (omnius) applies an unconditional patchelf fix
     # (NixOS/patchelf@59acc3d9, patchelf#672) that only patches against
     # patchelf 0.19.2. nixos-unstable's default patchelf is currently
@@ -23,7 +23,7 @@
     nixpkgs-ollama.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -91,7 +91,9 @@
     # pumpkin-data; 1.98.1 (this rev, the 26.11.20261005.494ce7f lock) built it.
     # Deliberately NO follows — following nixpkgs-unstable would move the
     # toolchain and defeat the pin. Drop when the overflow is fixed upstream.
-    nixpkgs-rustc-1-98.url = "github:nixos/nixpkgs/494ce7fd23ff6a5dff39e1fb11e9b6f2ac74bf25";
+    # 2026-12-29: dropped — pumpkin is cached on cache.nixos.org again
+    # (unstable rustc 1.100.1), see hosts/rura-penthe/configuration.nix.
+    #nixpkgs-rustc-1-98.url = "github:nixos/nixpkgs/494ce7fd23ff6a5dff39e1fb11e9b6f2ac74bf25";
 
     #chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # cachyos kernel etc. # dead
 

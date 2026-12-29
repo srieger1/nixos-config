@@ -133,12 +133,14 @@
   # old nixpkgs (flake input nixpkgs-rustc-1-98); everything else stays
   # current-unstable. Drop this override when the rustc bug is fixed or a
   # cached Hydra build appears.
-  services.pumpkin.package = pkgs.pumpkin.override {
-    rustPlatform = pkgs.makeRustPlatform {
-      rustc = inputs.nixpkgs-rustc-1-98.legacyPackages.x86_64-linux.rustc;
-      cargo = inputs.nixpkgs-rustc-1-98.legacyPackages.x86_64-linux.cargo;
-    };
-  };
+  # 2026-12-29: dropped — pumpkin 0.3.0+26.4-26.70 is cached on
+  # cache.nixos.org (built with rustc 1.100.1); input nixpkgs-rustc-1-98 removed.
+  #services.pumpkin.package = pkgs.pumpkin.override {
+  #  rustPlatform = pkgs.makeRustPlatform {
+  #    rustc = inputs.nixpkgs-rustc-1-98.legacyPackages.x86_64-linux.rustc;
+  #    cargo = inputs.nixpkgs-rustc-1-98.legacyPackages.x86_64-linux.cargo;
+  #  };
+  #};
 
   # Pumpkin loads ban/whitelist/ops JSON from <stateDir>/data/ (DATA_FOLDER),
   # while the NixOS module installs whitelist.json into the state dir root —

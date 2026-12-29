@@ -196,8 +196,11 @@
       };
       config = {
         dbtype = "pgsql";
-        adminuser = "admin";
-        adminpassFile = "/etc/nextcloud/nextcloud_adminpass";
+        # 26.11: adminuser/adminpassFile were removed (only used for the
+        # initial install; the existing admin account is unaffected). New
+        # admins: nextcloud-occ user:add + group:adduser admin.
+        #adminuser = "admin";
+        #adminpassFile = "/etc/nextcloud/nextcloud_adminpass";
       };
       # Suggested by Nextcloud's health check.
       phpOptions."opcache.interned_strings_buffer" = "16";

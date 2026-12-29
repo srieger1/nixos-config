@@ -133,6 +133,7 @@ fi
 # Local flow (caladan / giedi-prime / cardassia on itself).
 if ! nh os boot $UPDATE_FLAG --impure $FLAKE --ask | tee -a $LOG; then
   echo "nh os boot failed — skipping commit of flake.lock and push" >&2
+  [ "$HOST" = "caladan" ] && echo "Hint: ./check-pins.sh [--build] lists the pins/workarounds to review." >&2
   exit 1
 fi
 
@@ -141,5 +142,9 @@ fi
 # Gate the push on `nix flake check`: the boot above only built *this* host,
 # a broken eval for a different host wouldn't be caught by that build alone.
 pushd $FLAKE && (git commit -a -m "$COMMIT_MSG" || true) && (nix flake check --impure && git push || echo "nix flake check failed — not pushing" >&2) && popd
+
+# Report which pins/overlays/workarounds the new lock may have made
+# obsolete (read-only; --build for test builds). Only where the lock moved.
+[ "$HOST" = "caladan" ] && "$FLAKE/check-pins.sh"
 
 nh os info

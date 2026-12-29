@@ -21,7 +21,9 @@
   boot.supportedFilesystems = [ "ntfs" ];
   # boot.initrd.kernelModules = [ "amdgpu" ];
   boot.initrd.kernelModules = [ "lz4" ];
-  boot.initrd.systemd.enable = true;
+  # 26.11: systemd initrd is the only one left (scripted initrd removed),
+  # the option is gone.
+  #boot.initrd.systemd.enable = true;
 
   #boot.kernelPackages = pkgs.linuxPackages_cachyos; # chaotic
   #services.scx.enable = true; # by default uses scx_rustland scheduler
@@ -122,7 +124,7 @@
       signal-desktop
       neovim
       #tailscale
-      libreoffice-fresh
+      libreoffice # 26.11: libreoffice-fresh deprecated (upstream versioning change)
       #onlyoffice-desktopeditors
       teams-for-linux
       #gnomeExtensions.wiggle # not working with gnome 49, fixed in pr 27

@@ -98,10 +98,9 @@
     #(import ./ghostty)
     #(import ./wireplumber)
 
-    # 2026-11-13: vscode 1.144.0 in the pinned nixpkgs-unstable (1c89083e) moved
-    # its bundled ripgrep; remove when the nixpkgs-unstable pin is lifted.
-    (import ./vscode-ripgrep)
-    #(import ./hid-parser) # flit-core 4 vs hid-parser <4 cap (solaar), see file # fixed 29.12.?
+    # 2026-12-29 removed (see git history): vscode-ripgrep (vscode 1.144 ripgrep
+    # path, no-op since the unstable pin was lifted) and hid-parser (flit-core 4
+    # cap for solaar, fixed in nixpkgs). Live workarounds: ./check-pins.sh.
 
     # copperline is imported directly from modules/nixos/packages-common.nix
   ];

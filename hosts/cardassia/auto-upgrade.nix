@@ -8,7 +8,7 @@
   flexos.autoUpgrade = {
     enable = true;
     nixpkgsInput = "nixpkgs";
-    branch = "nixos-26.05"; # bump together with flake.nix's nixpkgs input
+    branch = "nixos-26.11"; # bump together with flake.nix's nixpkgs input
   };
 
   # private.nix lives outside the repo (see flake.nix privateFor), so the
