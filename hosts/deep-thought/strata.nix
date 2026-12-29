@@ -44,6 +44,14 @@ let
       # would make the two models collide on one saved launch).
       PRESET = name;
       API_KEY_FILE = keyInContainer;
+      # The launcher checks the signed update feed at every start and fetches
+      # a newer engine itself (image 0.2.42 ships 0.1.94, 2026-12-29 it pulled
+      # 0.1.98) — no image rebuild / `strata update` needed for engine bumps.
+      # Default target /opt/strata/components is inside the --rm container,
+      # so the ~500 MB engine was re-downloaded on EVERY start; keep it in
+      # /data instead (shared by both containers). After a big engine jump
+      # the saved tuning may be stale: start once with RETUNE = "1".
+      STRATA_COMPONENTS_DIR = "/data/components";
     };
     extraOptions = [
       "--network=host"
