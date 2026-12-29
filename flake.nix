@@ -14,6 +14,13 @@
     # once hermes-agent makes the patch conditional (or nixpkgs ships
     # 0.19.2+ with the fix), the filter finds nothing to remove.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Temporary pin for caladan's ollama-vulkan only (2026-12-29): 0.40.26 in
+    # nixpkgs-unstable c4761e9 fails in the sandbox — ggml-vulkan fetches
+    # shaderc via CMake FetchContent ("Could not resolve host:
+    # codeload.github.com"; the sandbox has no network, NOT a resolved issue).
+    # 23bf328 = last working rev (0.40.22, already in the store). Drop this
+    # input once nixpkgs-unstable builds ollama-vulkan again.
+    nixpkgs-ollama.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";

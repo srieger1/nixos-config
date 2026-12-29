@@ -5,6 +5,8 @@
  { config, pkgs, lib, inputs, ... }:
 
 let
+  ollamaVulkanPinned = inputs.nixpkgs-ollama.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ollama-vulkan;
+
   # niri doesn't advertise a desktop environment Electron/libsecret recognizes
   # (unlike the GNOME session on the same GDM login screen), so vscode/signal
   # report "no OS keyring available" even though gnome-keyring's secret
@@ -462,7 +464,7 @@ in
 
       # ai
       lmstudio
-      ollama-vulkan
+      ollamaVulkanPinned # pinned, see nixpkgs-ollama input in flake.nix
 
       # conf
       #teams-for-linux
@@ -872,7 +874,7 @@ in
   # the same package the user already had in home packages.
   services.ollama = {
     enable = true;
-    package = pkgs.ollama-vulkan;
+    package = ollamaVulkanPinned; # pinned, see nixpkgs-ollama input in flake.nix
     # Listen on all interfaces so omnius can reach it via the tailnet;
     # the firewall already restricts inbound to trusted interfaces
     # (tailscale0 + virbr0), so LAN/guests stay out.
