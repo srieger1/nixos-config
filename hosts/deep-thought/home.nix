@@ -27,7 +27,7 @@ let
   strataKeyFile = osConfig.sops.secrets."strata/api-key".path;
   strataUrl = "http://127.0.0.1:8080";
   qwen4 = {
-    id = "qwen4-35b-a3b-balanced";
+    id = "qwen4-35b-a3b-ud-q4_k_xl";
     name = "Qwen4-35B-A3B (Strata, local)";
     context = 131072; # CONTEXT=128k in strata.nix
     maxTokens = 16384;

@@ -1,7 +1,7 @@
 # deep-thought-ai.nix — the Strata server on deep-thought (RX 7900 XTX, see
 # hosts/deep-thought/strata.nix) as an extra provider for the agent CLIs on
 # this machine, over the tailnet:
-#   deep-thought          http://deep-thought:8080/v1  Qwen4-35B-A3B Balanced (default, autostart)
+#   deep-thought          http://deep-thought:8080/v1  Qwen4-35B-A3B UD-Q4_K_XL (default, autostart)
 #   deep-thought-glimmer  http://deep-thought:8081/v1  Muse-Glimmer 1.5 30B   (on demand:
 #                         `ssh deep-thought systemctl start strata-glimmer` — stops Qwen4)
 # Wired into pi (models.json), omp (models.yml, ./omp/default.nix + omp-deep-thought),
@@ -21,7 +21,7 @@ let
   host = "http://deep-thought";
 
   qwen4 = {
-    id = "qwen4-35b-a3b-balanced";
+    id = "qwen4-35b-a3b-ud-q4_k_xl";
     name = "Qwen4-35B-A3B (Strata, deep-thought)";
     port = 8080;
     input = [ "text" ];

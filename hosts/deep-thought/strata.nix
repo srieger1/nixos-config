@@ -3,7 +3,7 @@
 # oci-container, API key via sops), adapted for AMD + tailnet access.
 #
 # Two models, ONE at a time (each needs most of the 24 GiB VRAM):
-#   strata-qwen4    Qwen4-35B-A3B "Balanced" (22.6 GB) — default, starts at boot
+#   strata-qwen4    Qwen4-35B-A3B UD-Q4_K_XL GGUF (~22 GB), tuned — default, starts at boot
 #                   http://deep-thought:8080/v1   (Anthropic API: http://deep-thought:8080)
 #   strata-glimmer  Muse-Glimmer 1.5 30B (vision, CPU picture reader) — on demand
 #                   http://deep-thought:8081/v1
@@ -88,11 +88,26 @@ in
         port = 8080;
         environment = {
           FAMILY = "qwen4-35b-a3b";
-          MODEL = "Balanced";
+          # Was "Balanced" (.strata build) until 2026-12-29: the .strata builds
+          # (Compact/Balanced/Ultra) have no tuning settings, only the GGUF
+          # builds do. Measured on this card (strata bench run, standard-v1,
+          # reports in /var/lib/strata/bench/):
+          #   Balanced           prompt 4k/16k 4362/4826 tok/s, decode 128/131/118
+          #   UD-Q4_K_XL         prompt 4k/16k 5331/5783 tok/s, decode 162/133/137
+          #   UD-Q4_K_XL + tune  prompt 4k/16k 5222/5853 tok/s, decode 152/141/140
+          # (decode: short / 4k / 16k prompt). Tuning itself ~+6% at most,
+          # mostly noise; the gain is the build. Model id changes with the
+          # build: qwen4-35b-a3b-ud-q4_k_xl (hard-coded in omp/default.nix,
+          # deep-thought-ai.nix, hosts/deep-thought/home.nix).
+          MODEL = "UD-Q4_K_XL";
           CONTEXT = "128k";
           KV = "int8";
           VISION = "off";
           STRATA_SET = "vram-reserve=1536";
+          # Tuned once (~7 min at the first start), result kept in the preset
+          # in /data; later starts reuse it. After an image/engine bump add
+          # RETUNE = "1" for one start.
+          TUNE = "quick";
         };
       };
       strata-glimmer = mkStrata {

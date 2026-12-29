@@ -122,7 +122,7 @@ let
       apiKey = "!cat ${config.home.homeDirectory}/.config/openai-api-keys/gwdg-academiccloud-coco-saia.key";
       discovery.type = "openai-models-list";
     };
-    providers.deep-thought = strataProvider 8080 "qwen4-35b-a3b-balanced" "Qwen4-35B-A3B (Strata, deep-thought)" [ "text" ];
+    providers.deep-thought = strataProvider 8080 "qwen4-35b-a3b-ud-q4_k_xl" "Qwen4-35B-A3B (Strata, deep-thought)" [ "text" ];
     providers.deep-thought-glimmer = strataProvider 8081 "glimmer-ud-q4_k_xl" "Muse-Glimmer 1.5 30B (Strata, deep-thought)" [ "text" "image" ];
   };
 
@@ -131,10 +131,10 @@ let
   # see omp-deep-thought.
   ompDeepThought = (pkgs.formats.yaml { }).generate "omp-deep-thought.yml" {
     modelRoles = {
-      default = "deep-thought/qwen4-35b-a3b-balanced";
-      advisor = "deep-thought/qwen4-35b-a3b-balanced";
-      smol = "deep-thought/qwen4-35b-a3b-balanced";
-      tiny = "deep-thought/qwen4-35b-a3b-balanced";
+      default = "deep-thought/qwen4-35b-a3b-ud-q4_k_xl";
+      advisor = "deep-thought/qwen4-35b-a3b-ud-q4_k_xl";
+      smol = "deep-thought/qwen4-35b-a3b-ud-q4_k_xl";
+      tiny = "deep-thought/qwen4-35b-a3b-ud-q4_k_xl";
     };
     advisor.enabled = false;
     autolearn.enabled = false;
