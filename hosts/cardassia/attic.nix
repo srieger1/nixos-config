@@ -57,11 +57,13 @@
       # sea-orm parses these query params (ConnectOptions): defaults are
       # max_connections=10, acquire_timeout=30s — under parallel chunk uploads
       # the pool saturated and produced "Connection pool timed out" 500s.
-      # 26.11: the DB user must be explicit (`atticd@`) — without it the
+      # 26.11: the DB user must be explicit (`user=atticd`) — without it the
       # client now falls back to "anonymous" inside the sandbox
       # (DynamicUser/PrivateUsers) and peer auth fails ("Peer authentication
       # failed for user anonymous"). Peer auth still checks the real uid.
-      database.url = "postgresql://atticd@/atticd?host=/run/postgresql&max_connections=20&acquire_timeout=60";
+      # Not `postgresql://atticd@/atticd`: empty host + userinfo is rejected
+      # by the URL parser ("connection string cannot be parsed").
+      database.url = "postgresql:///atticd?host=/run/postgresql&user=atticd&max_connections=20&acquire_timeout=60";
 
       # Module default; explicit here so the ReadWritePaths story is visible.
       storage = {
