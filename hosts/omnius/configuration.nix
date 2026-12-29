@@ -31,7 +31,18 @@
     # GRUB on /dev/vda), qemu-guest-agent, sshd, and the VMA image build
     # output consumed by the flake's `omnius-proxmox-image` package.
     "${inputs.nixpkgs-unstable}/nixos/modules/virtualisation/proxmox-image.nix"
+    ../../modules/nixos/auto-upgrade.nix
   ];
+
+  # Nightly unattended upgrades from the GitHub flake (see the module). On
+  # unstable this can bring major version bumps, not just security fixes —
+  # accepted for an agent VM without important data; roll back via an older
+  # generation if needed.
+  flexos.autoUpgrade = {
+    enable = true;
+    nixpkgsInput = "nixpkgs-unstable";
+    branch = "nixos-unstable";
+  };
 
   # VM shape baked into the generated qemu-server.conf (adjustable in PVE
   # afterwards). Sized for parallel agent sessions: 4 cores / 8 GiB like the

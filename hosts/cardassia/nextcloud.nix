@@ -212,6 +212,9 @@
   #Collabora Containers
   virtualisation.oci-containers.containers.collabora = {
     image = "docker.io/collabora/code:latest";
+    # picked up by podman-auto-update.timer (enabled in auto-upgrade.nix);
+    # podman maps the unit's PODMAN_SYSTEMD_UNIT env to the label it needs.
+    labels = { "io.containers.autoupdate" = "registry"; };
     ports = [ "9980:9980/tcp" ];
     autoStart = true;
     environment = {

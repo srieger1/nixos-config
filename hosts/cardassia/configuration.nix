@@ -18,6 +18,7 @@
       ./attic.nix
       ./forgejo.nix
       ./hedgedoc.nix
+      ./auto-upgrade.nix
       #./unifi.nix
     ];
 

@@ -114,13 +114,25 @@
     # on caladan/giedi-prime/cardassia). Reading it needs `--impure` too,
     # since pure eval also refuses external absolute paths (already set in
     # update.sh / rebuild-switch.sh).
+    #
+    # FLEXOS_PRIVATE_DIR overrides the directory: system.autoUpgrade runs as
+    # root (HOME=/root), so its nixos-upgrade service points this at flex's
+    # dir instead (see modules/nixos/auto-upgrade.nix). Setting HOME=/home/flex
+    # there instead would make root write into flex's ~/.cache/nix.
+    #
+    # The .example fallback is tagged `isExample = true` so a host can refuse
+    # to activate it (cardassia: system.preSwitchChecks) — it can't simply
+    # throw here, because `nix flake check` on caladan has no private files
+    # and must still evaluate every host.
     privateFor = host:
       let
-        path = builtins.toPath (builtins.getEnv "HOME" + "/.config/flexos-private/${host}.nix");
+        envDir = builtins.getEnv "FLEXOS_PRIVATE_DIR";
+        dir = if envDir != "" then envDir else builtins.getEnv "HOME" + "/.config/flexos-private";
+        path = builtins.toPath (dir + "/${host}.nix");
       in
       if builtins.pathExists path
       then import path
-      else import ./hosts/${host}/private.nix.example;
+      else import ./hosts/${host}/private.nix.example // { isExample = true; };
 
     # Collects each host's boilerplate nixosSystem call into one place, so
     # the per-host differences below (which nixpkgs channel, which

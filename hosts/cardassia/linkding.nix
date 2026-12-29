@@ -18,6 +18,8 @@ in
 
     [Container]
     Image=docker.io/sissbruecker/linkding:latest
+    # picked up by podman-auto-update.timer (enabled in auto-upgrade.nix)
+    AutoUpdate=registry
     PublishPort=${toString port}:9090
     Volume=${dataDir}:/etc/linkding/data:z
     Environment=LD_SUPERUSER_NAME=admin
