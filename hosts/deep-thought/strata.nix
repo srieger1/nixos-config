@@ -140,12 +140,35 @@ in
   systemd.services.strata-qwen4 = {
     conflicts = [ "strata-glimmer.service" ];
     wantedBy = [ "multi-user.target" ];
+    requires = [ "strata-components-seed.service" ];
+    after = [ "strata-components-seed.service" ];
     # No restart loop on a failed (e.g. still downloading / OOM) start.
     serviceConfig.Restart = lib.mkForce "no";
   };
   systemd.services.strata-glimmer = {
     conflicts = [ "strata-qwen4.service" ];
+    requires = [ "strata-components-seed.service" ];
+    after = [ "strata-components-seed.service" ];
     serviceConfig.Restart = lib.mkForce "no";
+  };
+
+  # With STRATA_COMPONENTS_DIR set, the launcher only UPDATES an engine it
+  # finds there — an empty folder fails the start ("No engine for this PC was
+  # found in /data/components", 2026-12-29). Seed it once from the image's
+  # bundled engines; the launcher then updates them in place.
+  systemd.services.strata-components-seed = {
+    requires = [ "docker.service" ];
+    after = [ "docker.service" ];
+    unitConfig.ConditionPathExists = "!${dataDir}/components/engine";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      ${config.virtualisation.docker.package}/bin/docker run --rm \
+        -v ${dataDir}:/data --entrypoint sh ${image} \
+        -c 'mkdir -p /data/components && cp -a /opt/strata/components/. /data/components/'
+    '';
   };
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8080 8081 ];
