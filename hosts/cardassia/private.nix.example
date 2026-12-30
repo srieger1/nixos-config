@@ -20,4 +20,17 @@
   nameservers = [ "192.168.x.x" "192.168.x.x" ];
   lanSubnet = "192.168.x.";
   trustedProxies = [ "x.x.x.x" "xxxx:xxxx::x" ];
+  # second Samba user (samba.nix); uid must match the file owner on the data disks
+  sambaSecondUser = { name = "username"; uid = 1001; };
+  vaultwardenHostname = "your.vaultwarden.domain.example";
+  linkdingHostname = "your.linkding.domain.example";
+  # name under which cardassia-old served /vw/ and /ld/
+  legacyHostname = "your.old.domain.example";
+  # backup.nix
+  backup = {
+    storageBoxUser = "u000000";
+    storageBoxHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+    mirrors = [ { from = "/media/share/Public"; to = "/media/backup/Public"; } ];
+    extraBorgPaths = [ "/media/share/Public" ];
+  };
 }

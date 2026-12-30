@@ -62,7 +62,7 @@
     additionalSpace = "4G";
   };
   # No cloud-init: hostname and DHCP come from this config, so the guest is
-  # self-contained. Pin the VM's DHCP lease to 192.168.78.231 in the router
+  # self-contained. Pin the VM's DHCP lease in the router
   # (the address the existing ~/.ssh/config entry uses) or switch to a
   # static IP here, cardassia-style via private.nix.
   proxmox.cloudInit.enable = false;

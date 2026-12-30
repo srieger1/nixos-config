@@ -19,12 +19,16 @@
       ./forgejo.nix
       ./hedgedoc.nix
       ./auto-upgrade.nix
+      ./backup.nix
+      ./mosquitto.nix
+      ./fail2ban.nix
       #./unifi.nix
     ];
 
   # Bootloader.
   boot.loader.grub.enable = true;
-  boot.loader.grub.device = "/dev/sda";
+  # by-id: with the data disks attached, sda is not reliably the system disk
+  boot.loader.grub.device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";
   boot.loader.grub.useOSProber = true;
 
   networking = {
@@ -60,7 +64,7 @@
   # tailscale registers 100.100.100.100 per link, only for 100.64/10 + MagicDNS.
   # Previously tailscale rewrote /etc/resolv.conf and displaced the LAN DNS.
   #services.resolved.enable = true;
-  # Reverted 14.12.2026: resolved got stuck on a broken nameserver (.249,
+  # Reverted 14.12.2026: resolved got stuck on a broken nameserver (
   # "degraded feature set TCP" -> every lookup EBADMSG) and never failed over
   # to the working one -> no DNS, ddclient couldn't update cardassia3.homeip.net.
   # Now: plain glibc resolv.conf + tailscale --accept-dns=false (see below);

@@ -12,6 +12,9 @@
       rtmp {
               server {
                       listen 1935;
+                      # The rtmp module does not listen on IPv6 by itself, but the DynDNS
+                      # name has an AAAA record.
+                      listen [::]:1935 ipv6only=on;
                       chunk_size 4096;
 
                       application live {
