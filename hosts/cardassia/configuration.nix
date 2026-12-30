@@ -22,6 +22,7 @@
       ./backup.nix
       ./mosquitto.nix
       ./fail2ban.nix
+      ./wireguard.nix
       #./unifi.nix
     ];
 

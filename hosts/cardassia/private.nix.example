@@ -33,4 +33,8 @@
     mirrors = [ { from = "/media/share/Public"; to = "/media/backup/Public"; } ];
     extraBorgPaths = [ "/media/share/Public" ];
   };
+  wireguard = {
+    port = 51820;
+    peers = [ { name = "laptop"; publicKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; allowedIPs = [ "10.9.0.2/32" ]; } ];
+  };
 }
