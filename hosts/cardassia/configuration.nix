@@ -153,6 +153,11 @@
 
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
+  # reachable from the internet: keys only
+  services.openssh.settings = {
+    PasswordAuthentication = false;
+    KbdInteractiveAuthentication = false;
+  };
   services.tailscale.enable = true;
   # keep tailscale from rewriting /etc/resolv.conf (no resolved on cardassia, see above)
   services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
