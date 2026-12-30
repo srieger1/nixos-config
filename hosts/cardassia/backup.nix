@@ -85,13 +85,19 @@ in
       ) private.backup.mirrors;
     };
 
-    # Same start time, but strictly one after the other.
+    # Same start time, but strictly one after the other: needs oneshot, for the
+    # default type "simple" After= is satisfied as soon as the first job starts.
+    # A deploy must not restart a running backup.
     borgbackup-job-local = {
       after = [ "backup-mirror.service" ];
+      serviceConfig.Type = "oneshot";
+      restartIfChanged = false;
       unitConfig.RequiresMountsFor = dataMounts;
     };
     borgbackup-job-hetzner = {
       after = [ "backup-mirror.service" "borgbackup-job-local.service" ];
+      serviceConfig.Type = "oneshot";
+      restartIfChanged = false;
       unitConfig.RequiresMountsFor = dataMounts;
     };
   };
