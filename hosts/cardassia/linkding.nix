@@ -49,6 +49,8 @@ in
       {port = 443; addr = "[::]"; ssl = true;}
       {port = 24744; addr = "[::]"; ssl = true;}
     ];
+    # behind the proxy: do not leak our port 24744 into the redirect
+    extraConfig = "absolute_redirect off;";
     locations."= /".return = "302 /ld/";
     locations."/ld/" = {
       proxyPass = "http://127.0.0.1:${toString port}";
