@@ -82,6 +82,24 @@ check_hermes_patchelf() {
   fi
 }
 
+# hosts/caladan/configuration.nix ath11kFirmwarePinned: linux-firmware
+# 20261224 has a broken WCN6855 amss.bin (mhi -110). Compares the file of the
+# locked linux-firmware version with the known-broken one.
+check_ath11k_firmware() {
+  local v sum
+  v=$(nev 'u.linux-firmware.version')
+  sum=$(set -o pipefail; curl -fsSL -m 60 "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/$v/ath11k/WCN6855/hw2.0/amss.bin" 2>/dev/null \
+    | sha256sum | cut -d' ' -f1) || sum=
+  case "$sum" in
+    3557a7dd8bc800dd844f06d7b24e31c091d9d7ea0e3bb96161adf0862a755de3)
+      report NEEDED ath11k-firmware "linux-firmware $v still has the broken WCN6855 amss.bin" ;;
+    e12b23ddc4b8d2d2a10a651a5d6fdcd00f60fcae884d2cf5dad17627211fcdfd)
+      report OK-REMOVE ath11k-firmware "linux-firmware $v is back to the pinned amss.bin" ;;
+    "") report INFO ath11k-firmware "could not fetch amss.bin of linux-firmware ${v:-?}" ;;
+    *) report RETRY ath11k-firmware "linux-firmware $v has a new WCN6855 amss.bin — test without the pin" ;;
+  esac
+}
+
 # Stable channel: a newer nixos-YY.MM than the nixpkgs input means the
 # current one goes EOL ~1 month after that release. Also checks that
 # cardassia's auto-upgrade branch matches.
@@ -133,6 +151,7 @@ check_ollama
 check_containerlab
 check_hermes_patchelf
 check_nextcloud
+check_ath11k_firmware
 generic
 
 exit 0

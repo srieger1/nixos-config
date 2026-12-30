@@ -40,7 +40,7 @@ Equivalent manual form: `cd ~/flexos && git pull --rebase && nh os boot --impure
 Log in on the machine itself and rebuild locally (`switch` is safe — no desktop):
 
 ```bash
-ssh -t -A flex@cardassia "cd ~/flexos && git pull --rebase && nh os switch --impure ."
+ssh -t -A flex@cardassia.tail58cb2.ts.net "cd ~/flexos && git pull --rebase && nh os switch --impure ."
 ```
 
 ### rura-penthe (Proxmox VM, Pumpkin Minecraft server)
@@ -48,7 +48,7 @@ ssh -t -A flex@cardassia "cd ~/flexos && git pull --rebase && nh os switch --imp
 Deployed remotely from caladan — no login needed:
 
 ```bash
-nixos-rebuild switch --flake ~/flexos#rura-penthe --target-host root@192.168.78.224
+nixos-rebuild switch --flake ~/flexos#rura-penthe --target-host root@rura-penthe.tail58cb2.ts.net
 ```
 
 Root is authorized via caladan's SSH key; the IP is pinned by a router DHCP lease.

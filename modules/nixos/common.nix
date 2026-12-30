@@ -95,12 +95,14 @@
   # token); pushes from caladan via `attic push flexos /run/current-system`.
   nix.settings.extra-substituters = [
     "https://cache.numtide.com"
-    "http://cardassia:8080/flexos"
+    "http://cardassia.tail58cb2.ts.net:8080/flexos"
   ];
-  # "cardassia" resolves via Tailscale MagicDNS (cardassia.tail63f8fc.ts.net):
-  # reachable over Tailscale from anywhere; without Tailscale the DNS lookup
+  # Tailscale MagicDNS FQDN, not the short name "cardassia" (2026-12-30): the
+  # short name goes through every link's search domain, and a WiFi with
+  # wildcard DNS (hotel) answered it with its own gateway. Reachable over
+  # Tailscale from anywhere; without Tailscale the DNS lookup normally
   # fails instantly instead of stalling on connect timeouts. rura-penthe keeps
-  # the raw IP (no Tailscale on the VM, permanently in flexnet).
+  # the raw IP (permanently in flexnet, needs no name resolution).
   # Global connect timeout: no per-substituter granularity exists in nix;
   # global 2s is harmless because nix queries all substituters in parallel and
   # reachable ones connect in ms. 1s would be too aggressive on weak links

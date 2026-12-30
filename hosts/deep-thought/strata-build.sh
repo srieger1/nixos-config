@@ -5,8 +5,8 @@
 # Glimmer (newest is 0.2.22). Used by strata.nix (image tag below).
 #
 # Run on deep-thought as root:
-#   scp hosts/deep-thought/strata-build.sh root@deep-thought:/var/lib/strata-build/build.sh
-#   ssh root@deep-thought /var/lib/strata-build/build.sh
+#   scp hosts/deep-thought/strata-build.sh root@deep-thought.tail58cb2.ts.net:/var/lib/strata-build/build.sh
+#   ssh root@deep-thought.tail58cb2.ts.net /var/lib/strata-build/build.sh
 # To bump: change TAG/EV to a release that has all three *-hip-rx7900
 # packages, rebuild, then update `image` in strata.nix.
 set -euo pipefail

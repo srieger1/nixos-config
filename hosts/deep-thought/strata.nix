@@ -4,9 +4,9 @@
 #
 # Two models, ONE at a time (each needs most of the 24 GiB VRAM):
 #   strata-qwen4    Qwen4-35B-A3B UD-Q4_K_XL GGUF (~22 GB), tuned — default, starts at boot
-#                   http://deep-thought:8080/v1   (Anthropic API: http://deep-thought:8080)
+#                   http://deep-thought.tail58cb2.ts.net:8080/v1   (Anthropic API: http://deep-thought.tail58cb2.ts.net:8080)
 #   strata-glimmer  Muse-Glimmer 1.5 30B (vision, CPU picture reader) — on demand
-#                   http://deep-thought:8081/v1
+#                   http://deep-thought.tail58cb2.ts.net:8081/v1
 # Switch: `systemctl start strata-glimmer` (stops strata-qwen4 via Conflicts),
 # back with `systemctl start strata-qwen4`. flex may do that without sudo
 # (polkit rule below). Model files live in /var/lib/strata (first start

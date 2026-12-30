@@ -11,7 +11,7 @@
 #   qmrestore /tmp/vzdump-qemu-omnius.vma.zst <VMID> --storage local-lvm
 #
 # After the first boot, rebuilds deploy straight from caladan:
-#   nixos-rebuild switch --flake ~/flexos#omnius --target-host root@omnius
+#   nixos-rebuild switch --flake ~/flexos#omnius --target-host root@omnius.tail58cb2.ts.net
 #
 # Runs on nixpkgs-unstable: the agent CLIs move fast and omnius is an agent
 # host (matches caladan/rura-penthe; stable would pin stale claude-code etc.).
@@ -80,7 +80,7 @@
   time.timeZone = "Europe/Berlin";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Root is the deploy target (`nixos-rebuild ... --target-host root@omnius`),
+  # Root is the deploy target (`nixos-rebuild ... --target-host root@omnius.tail58cb2.ts.net`),
   # reachable with caladan's key only — no password login anywhere. flex
   # exists for the agent/user services (paseo daemon, hermes gateway run as
   # systemd user units, enabled via `linger` below).

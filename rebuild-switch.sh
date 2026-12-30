@@ -78,7 +78,9 @@ if [ "$MODE" = "cardassia-ssh" ]; then
   if nix flake check --impure && git push; then
     popd
     echo "===== DELEGATE cardassia (ssh, flex@cardassia) ===== $(date)" >>"$LOG"
-    exec ssh -t flex@cardassia '~/flexos/rebuild-switch.sh'
+    # MagicDNS FQDN: the short name may resolve to a foreign host (wildcard
+    # DNS on hotel WiFi). HostKeyAlias reuses the known_hosts entry.
+    exec ssh -t -A -o HostKeyAlias=cardassia -o StrictHostKeyChecking=yes flex@cardassia.tail58cb2.ts.net '~/flexos/rebuild-switch.sh'
   else
     popd
     echo "nix flake check/push failed — skipping cardassia rebuild" >&2
@@ -89,19 +91,24 @@ fi
 echo "===== REBUILD ($TARGET) ===== $DATE" >>$LOG
 
 if [ "$MODE" = "remote-deploy" ]; then
+  # MagicDNS FQDN: a short name may resolve to a foreign host (wildcard DNS on
+  # hotel WiFi). Only the already known host key is accepted: wrong host = no connection.
+  DEPLOY_HOST="$TARGET.tail58cb2.ts.net"
+  SSH_OPTS=(-o "HostKeyAlias=$TARGET" -o StrictHostKeyChecking=yes)
+  export NIX_SSHOPTS="${SSH_OPTS[*]}"
   # deep-thought suspends when idle (hosts/deep-thought/idle-suspend.nix):
   # wake it via magic packet (LAN only) and wait for ssh.
-  if [ "$TARGET" = "deep-thought" ] && ! ssh -o ConnectTimeout=5 -o BatchMode=yes "root@$TARGET" true 2>/dev/null; then
+  if [ "$TARGET" = "deep-thought" ] && ! ssh "${SSH_OPTS[@]}" -o ConnectTimeout=5 -o BatchMode=yes "root@$DEPLOY_HOST" true 2>/dev/null; then
     echo "deep-thought not reachable — sending Wake-on-LAN" >&2
     nix shell nixpkgs#wakeonlan -c wakeonlan d8:5e:d3:58:12:74
     for _ in $(seq 1 24); do
-      ssh -o ConnectTimeout=5 -o BatchMode=yes "root@$TARGET" true 2>/dev/null && break
+      ssh "${SSH_OPTS[@]}" -o ConnectTimeout=5 -o BatchMode=yes "root@$DEPLOY_HOST" true 2>/dev/null && break
       sleep 5
     done
   fi
   # Remote build + deploy from caladan (server ⇒ switch), then push the new
   # closure to the attic cache for GC recovery / fast pulls.
-  if ! nixos-rebuild switch --flake "$FLAKE#$TARGET" --target-host "root@$TARGET" | tee -a $LOG; then
+  if ! nixos-rebuild switch --flake "$FLAKE#$TARGET" --target-host "root@$DEPLOY_HOST" | tee -a $LOG; then
     echo "Deploy to $TARGET failed" >&2
     exit 1
   fi

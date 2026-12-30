@@ -12,7 +12,7 @@
 # "deep-thought" now points here.
 #
 # Deploy from caladan:
-#   nixos-rebuild boot --flake ~/flexos#deep-thought --target-host root@deep-thought
+#   nixos-rebuild boot --flake ~/flexos#deep-thought --target-host root@deep-thought.tail58cb2.ts.net
 # (boot, not switch: GNOME desktop, see AGENTS.md on `nh os switch`).
 #
 # Runs on nixpkgs-unstable: agent CLIs move fast, and current ROCm/mesa for
@@ -109,7 +109,7 @@
   };
 
   # ── Users / access ───────────────────────────────────────────────────
-  # Root is the deploy target (`--target-host root@deep-thought`), caladan's
+  # Root is the deploy target (`--target-host root@deep-thought.tail58cb2.ts.net`), caladan's
   # key only. flex runs the agent user services (linger, like omnius).
   users.users.root.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKY9jyesFbszrveSupV0WlbxMjPR4kCkZe3tFkqQ9xe flex@cardassia"

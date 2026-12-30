@@ -1,9 +1,9 @@
 # deep-thought-ai.nix — the Strata server on deep-thought (RX 7900 XTX, see
 # hosts/deep-thought/strata.nix) as an extra provider for the agent CLIs on
 # this machine, over the tailnet:
-#   deep-thought          http://deep-thought:8080/v1  Qwen4-35B-A3B UD-Q4_K_XL (default, autostart)
-#   deep-thought-glimmer  http://deep-thought:8081/v1  Muse-Glimmer 1.5 30B   (on demand:
-#                         `ssh deep-thought systemctl start strata-glimmer` — stops Qwen4)
+#   deep-thought          http://deep-thought.tail58cb2.ts.net:8080/v1  Qwen4-35B-A3B UD-Q4_K_XL (default, autostart)
+#   deep-thought-glimmer  http://deep-thought.tail58cb2.ts.net:8081/v1  Muse-Glimmer 1.5 30B   (on demand:
+#                         `ssh root@deep-thought.tail58cb2.ts.net systemctl start strata-glimmer` — stops Qwen4)
 # Wired into pi (models.json), omp (models.yml, ./omp/default.nix + omp-deep-thought),
 # hermes (providers.*) and Claude Code (`claude-deep-thought`, Anthropic API).
 # deep-thought suspends when idle — wake it with `wakeonlan d8:5e:d3:58:12:74`
@@ -18,7 +18,9 @@
 let
   keyFile = "${config.home.homeDirectory}/.config/private/strata-deep-thought.key";
   readKey = "!${pkgs.coreutils}/bin/cat ${keyFile}";
-  host = "http://deep-thought";
+  # MagicDNS FQDN: the short name can resolve to a foreign host on a WiFi with
+  # wildcard DNS, which would then receive prompts + API key over plain http.
+  host = "http://deep-thought.tail58cb2.ts.net";
 
   qwen4 = {
     id = "qwen4-35b-a3b-ud-q4_k_xl";

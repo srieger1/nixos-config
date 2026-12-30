@@ -9,7 +9,7 @@
 #   qmrestore /tmp/vzdump-qemu-rura-penthe.vma.zst <VMID> --storage local-lvm
 #
 # After the first boot, rebuilds deploy straight from caladan:
-#   nixos-rebuild switch --flake ~/flexos#rura-penthe --target-host root@192.168.78.224
+#   nixos-rebuild switch --flake ~/flexos#rura-penthe --target-host root@rura-penthe.tail58cb2.ts.net
 # (root is reachable via the authorized key below; no secrets on the guest,
 #  so no sops-nix setup is needed — add it here if pumpkin ever grows one,
 #  e.g. an RCON password via services.pumpkin.settings.networking.rcon.passwordFile.)
@@ -54,7 +54,7 @@
   time.timeZone = "Europe/Berlin";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Root is the deploy target (`nixos-rebuild ... --target-host root@192.168.78.224`),
+  # Root is the deploy target (`nixos-rebuild ... --target-host root@rura-penthe.tail58cb2.ts.net`),
   # reachable with caladan's key only — no password login anywhere. flex
   # exists for interactive sessions; give it a password with `passwd` if
   # sudo is ever needed (root's key makes that unnecessary for deploys).
@@ -71,6 +71,13 @@
   };
 
   services.openssh.enable = true;
+
+  # Tailnet access (2026-12-30): gives the VM a MagicDNS FQDN as deploy target.
+  # One-time `tailscale up` needed after the first deploy. nodivert: the
+  # NixOS firewall decides on tailscale0 too, see hosts/omnius.
+  services.tailscale.enable = true;
+  services.tailscale.openFirewall = true;
+  services.tailscale.extraSetFlags = [ "--netfilter-mode=nodivert" ];
 
   environment.systemPackages = with pkgs; [
     vim

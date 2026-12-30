@@ -94,7 +94,8 @@ let
   # sops (secrets/deep-thought.yaml), 0600, outside the store.
   strataKey = "!cat ${config.home.homeDirectory}/.config/private/strata-deep-thought.key";
   strataProvider = port: id: name: input: {
-    baseUrl = "http://deep-thought:${toString port}/v1";
+    # MagicDNS FQDN, not the short name (see ../deep-thought-ai.nix)
+    baseUrl = "http://deep-thought.tail58cb2.ts.net:${toString port}/v1";
     api = "openai-completions";
     apiKey = strataKey;
     compat.supportsDeveloperRole = false;

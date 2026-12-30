@@ -20,6 +20,26 @@ let
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = "wrapProgram $out/bin/${bin} --add-flags --password-store=gnome-libsecret";
   };
+
+  # 2026-12-30: linux-firmware 20261224 ships a broken amss.bin (build
+  # 3.6510.45) for the internal WLAN (QCNFA765 / WCN6855 hw2.1, 17cb:1103):
+  # "ath11k_pci: failed to power up mhi: -110", independent of the kernel
+  # (first seen on 7.3.9 after a live switch). Pin only this file to 20261124
+  # (3.6510.41); hw2.1 is a symlink to hw2.0 as upstream. A failed start
+  # wedges the chip across reboots: power OFF completely (unplug AC) after
+  # changing this. Reports: https://bbs.archlinux.org/viewtopic.php?id=315910
+  # Reviewed by check_ath11k_firmware in check-pins.sh.
+  ath11kFirmwarePinned = pkgs.runCommand "ath11k-wcn6855-firmware-20261124" {
+    amss = pkgs.fetchurl {
+      url = "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20261124/ath11k/WCN6855/hw2.0/amss.bin";
+      hash = "sha256-4Ssj3cS40tKhCmUaXW/c0A9g/K6ITSz12tF2JyEfzf0=";
+    };
+  } ''
+    dir=$out/lib/firmware/ath11k/WCN6855
+    mkdir -p $dir/hw2.0 $dir/hw2.1
+    cp $amss $dir/hw2.0/amss.bin
+    ln -s ../hw2.0/amss.bin $dir/hw2.1/amss.bin
+  '';
 in
 {
   imports =
@@ -98,6 +118,9 @@ in
   networking.hostName = "caladan"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
+  # first package in the list wins on file collisions
+  hardware.firmware = lib.mkBefore [ ath11kFirmwarePinned ];
+
   systemd.services.ath11k-suspend = {
     enable = true;
     description = "Suspend: rmmod ath11k_pci";
@@ -119,6 +142,8 @@ in
   # crash, radio dead until manual rmmod/modprobe a few minutes later (once
   # compaction had produced >=1 MiB blocks). Now: modprobe, wait for a wlan
   # interface, on failure rmmod + force memory compaction + modprobe again.
+  # 2026-12-30: only accept an interface that belongs to ath11k_pci — any wl*
+  # also matched a USB WLAN adapter and reported success with the radio dead.
   systemd.services.ath11k-resume = {
     enable = true;
     description = "Resume: modprobe ath11k_pci with DP-alloc-failure retry";
@@ -133,7 +158,7 @@ in
         # iface appears a few seconds after probe (QMI async init)
         local i
         for i in $(seq 1 10); do
-          if ls /sys/class/net 2>/dev/null | grep -q '^wl'; then
+          if ls -d /sys/bus/pci/drivers/ath11k_pci/*/net/wl* >/dev/null 2>&1; then
             return 0
           fi
           sleep 2
@@ -152,7 +177,7 @@ in
       fi
 
       for i in 1 2 3; do
-        echo "ath11k-resume: ath11k init failed (likely DP alloc ENOMEM), retry $i/3"
+        echo "ath11k-resume: ath11k init failed (see kernel log: DP alloc ENOMEM or mhi -110), retry $i/3"
         ${pkgs.kmod}/bin/rmmod ath11k_pci || true
         ${pkgs.kmod}/bin/rmmod ath11k || true
         sleep 3
