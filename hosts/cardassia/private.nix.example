@@ -37,4 +37,5 @@
     port = 51820;
     peers = [ { name = "laptop"; publicKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; allowedIPs = [ "10.9.0.2/32" ]; } ];
   };
+  dyndns = { zone = "domain.example"; name = "dyn"; };
 }

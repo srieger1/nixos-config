@@ -23,6 +23,7 @@
       ./mosquitto.nix
       ./fail2ban.nix
       ./wireguard.nix
+      ./dyndns.nix
       #./unifi.nix
     ];
 
