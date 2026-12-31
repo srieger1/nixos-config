@@ -101,10 +101,15 @@ let
         (panel { title = "Paketverlust"; unit = "percentunit"; options = table; defaults = lossAxis; queries = [ { expr = loss "5m"; legend = "{{ziel}}"; } ]; })
         (panel { title = "Platten"; type = "bargauge"; w = 12; h = 7; unit = "percentunit"; defaults = used; options = last // { orientation = "horizontal"; displayMode = "basic"; };
           queries = [ { expr = diskUsed; legend = "{{mountpoint}}"; instant = true; } ]; })
-        # linkding writes everything to stderr, so every request counts as error
-        (panel { title = "Fehler im Journal, je Stunde"; w = 12; h = 7; ds = loki;
+        # linkding and collabora write everything to stderr, which the journal
+        # takes for errors; from collabora only lines it calls errors itself.
+        (panel { title = "Fehler im Journal"; w = 12; h = 7; ds = loki;
           defaults.custom = { drawStyle = "bars"; fillOpacity = 60; stacking.mode = "normal"; };
-          queries = [ { expr = ''sum by (unit) (count_over_time({job="journal", unit!~"linkding.service|user@.*", level=~"error|crit.*|alert|emerg.*"}[1h]))''; legend = "{{unit}}"; } ]; })
+          extra.interval = "5m";
+          queries = [
+            { expr = ''sum by (unit) (count_over_time({job="journal", unit!~"linkding.service|podman-collabora.service|user@.*", level=~"error|crit.*|alert|emerg.*"}[$__interval]))''; legend = "{{unit}}"; }
+            { expr = ''sum by (unit) (count_over_time({job="journal", unit="podman-collabora.service"} |~ `\] +(ERR|FTL) ` [$__interval]))''; legend = "{{unit}}"; }
+          ]; })
       ];
     };
 
