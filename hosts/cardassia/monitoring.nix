@@ -258,8 +258,9 @@ in
 
   services.grafana = {
     enable = true;
-    # no longer built in since Grafana 13
-    declarativePlugins = [ pkgs.grafanaPlugins.prometheus ];
+    # Not built in any more since Grafana 13. By default Grafana downloads them by
+    # itself at every new start; here they come from nixpkgs.
+    declarativePlugins = with pkgs.grafanaPlugins; [ prometheus loki ];
     settings = {
       server = {
         http_addr = "0.0.0.0";
@@ -270,6 +271,7 @@ in
         admin_password = "$__file{${config.sops.secrets.grafana_admin_password.path}}";
         secret_key = "$__file{${config.sops.secrets.grafana_secret_key.path}}";
       };
+      plugins.preinstall_disabled = true;
       users.default_theme = "system";
       dashboards.default_home_dashboard_path = "${dashboards}/ueberblick.json";
       analytics = {
