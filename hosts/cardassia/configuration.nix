@@ -111,16 +111,27 @@
     extraGroups = [ "networkmanager" "wheel" ];
     packages = with pkgs; [
       htop
-      nh
+      btop
+      ncdu
     ];
   };
 
-  nix.optimise.automatic = true;
+  #nix.optimise.automatic = true;
+  #
+  #nix.gc = {
+  #  automatic = true;
+  #  dates = "weekly";
+  #  options = "--delete-older-than 14d";
+  #};
 
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 30d";
+  programs.nh = {
+    enable = true;
+    clean = {
+      enable = true;
+      dates = "06:00"; # Daily at 6 AM
+      extraArgs = "--optimise --keep-since 14d --keep 10";
+    };
+    flake = "/home/flex/flexos"; # sets NH_OS_FLAKE variable for you
   };
 
   # Enable the Flakes feature and the accompanying new nix command-line tool
