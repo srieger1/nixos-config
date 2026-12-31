@@ -10,7 +10,8 @@
       module(load="imudp")
       template(name="perSender" type="string" string="/var/log/remote/%FROMHOST-IP%.log")
       ruleset(name="remote") {
-        action(type="omfile" dynaFile="perSender" dirCreateMode="0750" fileCreateMode="0640")
+        action(type="omfile" dynaFile="perSender" dirCreateMode="0750" fileCreateMode="0640"
+               dirGroup="systemd-journal" fileGroup="systemd-journal")
       }
       input(type="imudp" port="514" ruleset="remote")
     '';
@@ -27,6 +28,12 @@
     sharedscripts = true;
     postrotate = "${pkgs.systemd}/bin/systemctl kill -s HUP syslog.service";
   };
+
+  # Alloy (monitoring.nix) reads the files as a member of systemd-journal
+  systemd.tmpfiles.rules = [
+    "d /var/log/remote 0750 root systemd-journal -"
+    "z /var/log/remote/*.log 0640 root systemd-journal -"
+  ];
 
   # LAN only, not for the internet
   networking.firewall.extraCommands = ''

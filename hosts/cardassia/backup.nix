@@ -27,6 +27,8 @@ let
     "/home/*/.cache"
     "/root/.cache"
     "/var/lib/containers" # images, pulled again
+    "/var/lib/loki" # logs and metrics: large, changing all the time, expendable
+    "/var/lib/prometheus2"
     "/var/lib/postgresql" # raw DB files; the dump in /var/backup is consistent
     "/var/lib/private/atticd" # binary cache, can be rebuilt
     "/var/lib/systemd/coredump"

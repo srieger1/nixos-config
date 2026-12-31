@@ -16,6 +16,7 @@
       ./linkding.nix
       ./rtmp.nix
       ./syslog.nix
+      ./monitoring.nix
       ./attic.nix
       ./forgejo.nix
       ./hedgedoc.nix
