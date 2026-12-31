@@ -258,6 +258,8 @@ in
 
   services.grafana = {
     enable = true;
+    # no longer built in since Grafana 13
+    declarativePlugins = [ pkgs.grafanaPlugins.prometheus ];
     settings = {
       server = {
         http_addr = "0.0.0.0";

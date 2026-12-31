@@ -9,3 +9,4 @@ result-*
 
 # personal todo list, local only
 todo.md
+*.swp
