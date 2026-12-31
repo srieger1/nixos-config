@@ -15,6 +15,7 @@
       ./ddclient.nix
       ./linkding.nix
       ./rtmp.nix
+      ./syslog.nix
       ./attic.nix
       ./forgejo.nix
       ./hedgedoc.nix
