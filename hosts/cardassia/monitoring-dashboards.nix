@@ -73,6 +73,7 @@ let
   background = last // { colorMode = "background"; graphMode = "none"; textMode = "value_and_name"; };
   table = { legend = { displayMode = "table"; placement = "bottom"; calcs = [ "mean" "max" ]; }; tooltip = { mode = "multi"; sort = "desc"; }; };
 
+  lossAxis = { min = 0; decimals = 1; custom.axisSoftMax = 0.05; };
   latency = "rate(smokeping_response_duration_seconds_sum[2m]) / rate(smokeping_response_duration_seconds_count[2m])";
   loss = window: "clamp_min(1 - rate(smokeping_response_duration_seconds_count[${window}]) / rate(smokeping_requests_total[${window}]), 0)";
   diskUsed = ''1 - node_filesystem_avail_bytes{fstype="ext4",mountpoint!="/media/iTunes",mountpoint!~"/nix/store|/var/lib/containers.*"} / node_filesystem_size_bytes'';
@@ -90,19 +91,20 @@ let
           queries = [ { expr = ''avg_over_time((max(rate(smokeping_response_duration_seconds_count{ziel=~"Cloudflare|Google|Quad9"}[1m])) > bool 0)[30d:1m])''; instant = true; } ]; })
         (panel { title = "Dienste"; type = "stat"; w = 15; h = 5; options = background; defaults = upDown;
           queries = [ { expr = "probe_success"; legend = "{{ziel}}"; instant = true; } ]; })
-        (panel { title = "Alarme"; type = "table"; w = 24; h = 6;
+        (panel { title = "Alarme"; type = "table"; w = 24; h = 4; defaults.noValue = "keine";
           queries = [ { expr = ''ALERTS{alertstate="firing"}''; instant = true; } ];
           extra = {
             targets = [{ refId = "A"; datasource = prom; expr = ''ALERTS{alertstate="firing"}''; instant = true; range = false; format = "table"; }];
             transformations = [{ id = "organize"; options.excludeByName = { Time = true; Value = true; "__name__" = true; alertstate = true; job = true; state = true; type = true; source = true; }; }];
           }; })
         (panel { title = "Antwortzeit"; unit = "s"; options = table; queries = [ { expr = latency; legend = "{{ziel}}"; } ]; })
-        (panel { title = "Paketverlust"; unit = "percentunit"; options = table; defaults = { min = 0; }; queries = [ { expr = loss "5m"; legend = "{{ziel}}"; } ]; })
+        (panel { title = "Paketverlust"; unit = "percentunit"; options = table; defaults = lossAxis; queries = [ { expr = loss "5m"; legend = "{{ziel}}"; } ]; })
         (panel { title = "Platten"; type = "bargauge"; w = 12; h = 7; unit = "percentunit"; defaults = used; options = last // { orientation = "horizontal"; displayMode = "basic"; };
           queries = [ { expr = diskUsed; legend = "{{mountpoint}}"; instant = true; } ]; })
+        # linkding writes everything to stderr, so every request counts as error
         (panel { title = "Fehler im Journal, je Stunde"; w = 12; h = 7; ds = loki;
           defaults.custom = { drawStyle = "bars"; fillOpacity = 60; stacking.mode = "normal"; };
-          queries = [ { expr = ''sum by (unit) (count_over_time({job="journal", level=~"error|crit.*|alert|emerg.*"}[1h]))''; legend = "{{unit}}"; } ]; })
+          queries = [ { expr = ''sum by (unit) (count_over_time({job="journal", unit!~"linkding.service|user@.*", level=~"error|crit.*|alert|emerg.*"}[1h]))''; legend = "{{unit}}"; } ]; })
       ];
     };
 
@@ -113,7 +115,7 @@ let
         (panel { title = "Antwortzeit (Mittel)"; w = 24; h = 9; unit = "s"; options = table; queries = [ { expr = latency; legend = "{{ziel}}"; } ]; })
         (panel { title = "Antwortzeit (langsamste 5 %)"; unit = "s"; options = table;
           queries = [ { expr = "histogram_quantile(0.95, sum by (le, ziel) (rate(smokeping_response_duration_seconds_bucket[5m])))"; legend = "{{ziel}}"; } ]; })
-        (panel { title = "Paketverlust"; unit = "percentunit"; options = table; defaults.min = 0; queries = [ { expr = loss "2m"; legend = "{{ziel}}"; } ]; })
+        (panel { title = "Paketverlust"; unit = "percentunit"; options = table; defaults = lossAxis; queries = [ { expr = loss "2m"; legend = "{{ziel}}"; } ]; })
         (panel { title = "Verbindungsaufbau (TCP)"; unit = "s"; options = table; queries = [ { expr = ''probe_duration_seconds{job="tcp"}''; legend = "{{ziel}}"; } ]; })
         (panel { title = "DNS-Antwortzeit"; unit = "s"; options = table; queries = [ { expr = ''probe_duration_seconds{job="dns"}''; legend = "{{ziel}}"; } ]; })
         (panel { title = "Erreichbar"; type = "state-timeline"; w = 24; h = 9; defaults = upDown; options = { showValue = "never"; mergeValues = true; };
