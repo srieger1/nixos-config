@@ -102,7 +102,7 @@ let
           queries = [ { expr = diskUsed; legend = "{{mountpoint}}"; instant = true; } ]; })
         (panel { title = "Fehler im Journal, je Stunde"; w = 12; h = 7; ds = loki;
           defaults.custom = { drawStyle = "bars"; fillOpacity = 60; stacking.mode = "normal"; };
-          queries = [ { expr = ''sum by (unit) (count_over_time({job="journal", level=~"err|crit|alert|emerg"}[1h]))''; legend = "{{unit}}"; } ]; })
+          queries = [ { expr = ''sum by (unit) (count_over_time({job="journal", level=~"error|crit.*|alert|emerg.*"}[1h]))''; legend = "{{unit}}"; } ]; })
       ];
     };
 
