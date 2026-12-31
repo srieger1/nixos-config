@@ -158,7 +158,9 @@
       # Increase the maximum file upload size.
       maxUploadSize = "16G";
       https = true;
-      autoUpdateApps.enable = true;
+      # Off: needs the app store, which is disabled as soon as extraApps is used. The
+      # apps come from nixpkgs and are updated together with the system.
+      #autoUpdateApps.enable = true;
       extraAppsEnable = true;
       extraApps = with config.services.nextcloud.package.packages.apps; {
         # List of apps we want to install and are already packaged in
