@@ -153,6 +153,9 @@
 
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
+  # 24722 in addition to 22: same port at home and from the internet, so one ssh
+  # config entry works everywhere (like 24744 for https).
+  services.openssh.ports = [ 22 24722 ];
   # reachable from the internet: keys only
   services.openssh.settings = {
     PasswordAuthentication = false;
