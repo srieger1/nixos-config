@@ -5,6 +5,7 @@
 #   node exporter     this host, including failed systemd units
 #   Prometheus        stores all of the above for 400 days
 #   Alloy -> Loki     journal + syslog from the LAN (syslog.nix), 90 days
+#   Alertmanager      alarms by mail
 #   Grafana           http://<static-ip>:3030, user "admin"
 #     sops -d --extract '["grafana_admin_password"]' secrets/cardassia.yaml
 #
@@ -31,6 +32,7 @@ let
     prometheus = 9099; # 9090: slimserver
     loki = 3100;
     alloy = 12345;
+    alertmanager = 9093;
   };
 
   probe = { job, module, targets }: {
@@ -120,39 +122,114 @@ in
       (probe { job = "dns"; module = "dns"; targets = mon.dnsTargets; })
     ];
 
-    # Shown in the dashboard "Überblick"; nothing is sent anywhere yet.
+    alertmanagers = [{
+      static_configs = [{ targets = [ "${local}:${toString ports.alertmanager}" ]; }];
+    }];
+
+    # Mails go out through the mail account Vaultwarden uses.
+    alertmanager = {
+      enable = true;
+      listenAddress = local;
+      port = ports.alertmanager;
+      extraFlags = [ "--cluster.listen-address=" ]; # single instance
+      environmentFile = config.sops.secrets.vaultwarden_env.path;
+      configuration = {
+        global = {
+          smtp_smarthost = "$SMTP_HOST:465"; # 465: TLS from the start
+          smtp_from = "$SMTP_FROM";
+          smtp_auth_username = "$SMTP_USERNAME";
+          smtp_auth_password = "$SMTP_PASSWORD";
+          smtp_require_tls = false; # means STARTTLS
+        };
+        route = {
+          receiver = "mail";
+          group_by = [ "alertname" ];
+          group_wait = "1m";
+          group_interval = "10m";
+          repeat_interval = "24h";
+        };
+        # Without internet everything else fails too; one mail is enough.
+        inhibit_rules = [{
+          source_matchers = [ "alertname = InternetWeg" ];
+          target_matchers = [ "alertname =~ \"DienstNichtErreichbar|Paketverlust\"" ];
+        }];
+        receivers = [{
+          name = "mail";
+          email_configs = [{
+            to = mon.alertEmail;
+            send_resolved = true;
+            headers.Subject = ''[cardassia] {{ if eq .Status "firing" }}Alarm{{ else }}Erledigt{{ end }}: {{ .CommonLabels.alertname }}'';
+            html = ''
+              {{ range .Alerts }}<p><b>{{ if eq .Status "firing" }}Alarm{{ else }}Erledigt{{ end }}:</b> {{ .Annotations.text }}<br>
+              seit {{ .StartsAt.Local.Format "02.01.2006 15:04" }}{{ if eq .Status "resolved" }}, vorbei um {{ .EndsAt.Local.Format "15:04" }}{{ end }}</p>
+              {{ end }}<p><a href="http://${private.staticIp}:${toString ports.grafana}/">Grafana</a></p>
+            '';
+          }];
+        }];
+      };
+    };
+
+    # Shown in the dashboard "Überblick" and sent by mail.
     rules = [
       (builtins.toJSON {
         groups = [{
           name = "cardassia";
-          rules = [
+          rules = map (r: removeAttrs r [ "text" ] // { annotations.text = r.text; }) [
             {
               alert = "InternetWeg";
               # all public targets at once, so one provider's hiccup is no alarm
               expr = ''max(rate(smokeping_response_duration_seconds_count{ziel=~"Cloudflare|Google|Quad9"}[1m])) == 0'';
               for = "1m";
+              text = "Keine Verbindung ins Internet.";
             }
             {
               alert = "Paketverlust";
               expr = ''1 - rate(smokeping_response_duration_seconds_count[10m]) / rate(smokeping_requests_total[10m]) > 0.05'';
               for = "10m";
+              text = "{{ $labels.ziel }}: {{ $value | humanizePercentage }} Paketverlust.";
             }
-            { alert = "DienstNichtErreichbar"; expr = "probe_success == 0"; for = "5m"; }
+            {
+              alert = "DienstNichtErreichbar";
+              expr = "probe_success == 0";
+              for = "5m";
+              text = "{{ $labels.ziel }} ist nicht erreichbar ({{ $labels.instance }}).";
+            }
+            {
+              alert = "MessungFehlt";
+              expr = "up == 0";
+              for = "15m";
+              text = "Die Messung {{ $labels.job }} {{ $labels.ziel }} liefert keine Daten.";
+            }
             {
               alert = "ZertifikatLaeuftAb";
               expr = "probe_ssl_earliest_cert_expiry - time() < 14 * 86400";
               for = "1h";
+              text = "Das Zertifikat von {{ $labels.ziel }} läuft in {{ $value | humanizeDuration }} ab.";
             }
-            { alert = "UnitFehlgeschlagen"; expr = ''node_systemd_unit_state{state="failed"} == 1''; for = "5m"; }
+            {
+              alert = "UnitFehlgeschlagen";
+              expr = ''node_systemd_unit_state{state="failed"} == 1'';
+              for = "5m";
+              text = "{{ $labels.name }} ist fehlgeschlagen.";
+            }
+            {
+              # a failing backup is UnitFehlgeschlagen; this is for one that never starts
+              alert = "BackupUeberfaellig";
+              expr = ''time() - node_systemd_timer_last_trigger_seconds{name=~"(borgbackup|restic|backup|postgresqlBackup).*"} > 36 * 3600'';
+              for = "15m";
+              text = "{{ $labels.name }} lief zuletzt vor {{ $value | humanizeDuration }}.";
+            }
             {
               alert = "PlatteFastVoll";
               expr = ''node_filesystem_avail_bytes{fstype="ext4"} / node_filesystem_size_bytes < 0.07'';
               for = "30m";
+              text = "{{ $labels.mountpoint }}: nur noch {{ $value | humanizePercentage }} frei.";
             }
             {
               alert = "WenigSpeicher";
               expr = "node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.08";
               for = "15m";
+              text = "Nur noch {{ $value | humanizePercentage }} Arbeitsspeicher verfügbar.";
             }
           ];
         }];

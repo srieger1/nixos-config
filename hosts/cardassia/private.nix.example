@@ -39,6 +39,7 @@
   };
   dyndns = { zone = "domain.example"; name = "dyn"; };
   monitoring = {
+    alertEmail = "you@domain.example";
     pingTargets = [ { name = "Router"; host = "192.168.x.1"; } ]; # IPs, not names
     httpTargets = [ { name = "Nextcloud"; target = "https://your.nextcloud.domain.example/status.php"; } ];
     tcpTargets = [ { name = "VPN"; target = "vpn.domain.example:443"; } ];
