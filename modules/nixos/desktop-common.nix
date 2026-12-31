@@ -34,6 +34,17 @@
   # shutdown (SIGTERM, SIGKILL after 10 s). restart=always still brings them
   # back at boot.
   virtualisation.docker.liveRestore = false;
+  # Docker's default pools (172.17-172.31/16, then 192.168.0.0/16 in /20s) collide with
+  # train/hotel hotspots: the DB wifi uses 172.18.0.0/16, exactly the first
+  # user-defined docker network (2026-12-30). Use a range that is unlikely to
+  # be handed out by hotspots. Only applies to newly created networks;
+  # networks with an explicit subnet (containerlab: 172.20.20.0/24) keep it.
+  virtualisation.docker.daemon.settings = {
+    bip = "10.213.0.1/24"; # docker0
+    default-address-pools = [
+      { base = "10.213.0.0/16"; size = 24; }
+    ];
+  };
   users.extraGroups.docker.members = [ "flex" ];
 
   networking.networkmanager.enable = true;

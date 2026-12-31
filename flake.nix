@@ -62,8 +62,9 @@
     # explicitly requires ("is marked as explicit in vendor/modules.txt, but
     # not explicitly required in go.mod"). Unpin once srl-labs fixes the
     # vendored tree for 0.83.x.
+    # 2026-12-30: unpin - build succeeded now in check-pins.sh
     containerlab = {
-      url = "github:srl-labs/containerlab/80224c6d69f530fc3ce173dc06caa02d25b4ddbf";
+      url = "github:srl-labs/containerlab";
       #inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 

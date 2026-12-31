@@ -21,7 +21,10 @@ let
       ## Deep-Thinking 5x cost/lag without quality improvement (triaged 9/2026)
       # 2026-12-02: advisor runaway loop cost $29.94/day (2401 requests,
       # 97% cache-read at glm paid rates) — move advisor to the free model.
-      advisor = "openrouter/google/gemma-4-26b-a4b-it:free";
+      #advisor = "openrouter/google/gemma-4-26b-a4b-it:free";
+      # 2026-12-30: back to a paid model, but via its own OpenRouter key with a
+      # daily credit limit (provider openrouter-advisor in ompModels below).
+      advisor = "openrouter-advisor/z-ai/glm-5.3-flash:low";
       tiny = "openrouter/nvidia/nemotron-3.5-lightning:free:high";
       smol = "openrouter/google/gemma-4-26b-a4b-it:free:high";
     };
@@ -122,6 +125,32 @@ let
       authHeader = true;
       apiKey = "!cat ${config.home.homeDirectory}/.config/openai-api-keys/gwdg-academiccloud-coco-saia.key";
       discovery.type = "openai-models-list";
+    };
+    # Second OpenRouter provider only for the advisor role: omp has one key per
+    # provider, not per role. The key has a daily credit limit set on
+    # openrouter.ai (server-side), so a runaway advisor cannot burn more than
+    # that; on 403 the advisor halts, the main model (other key) keeps going.
+    providers.openrouter-advisor = {
+      baseUrl = "https://openrouter.ai/api/v1";
+      api = "openai-completions";
+      apiKey = "!cat ${config.home.homeDirectory}/.config/private/openrouter-omp-advisor.key";
+      models = [
+        {
+          id = "z-ai/glm-5.3-flash";
+          name = "GLM 5.3 Flash (advisor key)";
+          input = [ "text" ];
+          reasoning = true;
+          thinking = {
+            mode = "effort";
+            efforts = [ "low" "high" "max" ];
+            defaultLevel = "low";
+          };
+          contextWindow = 131072; # model has 1M; kept small to limit cost per review
+          maxTokens = 16384;
+          # USD per 1M tokens (OpenRouter, 2026-12-30) — only for omp's cost display
+          cost = { input = 0.075; output = 0.25; cacheRead = 0.015; cacheWrite = 0; };
+        }
+      ];
     };
     providers.deep-thought = strataProvider 8080 "qwen4-35b-a3b-ud-q4_k_xl" "Qwen4-35B-A3B (Strata, deep-thought)" [ "text" ];
     providers.deep-thought-glimmer = strataProvider 8081 "glimmer-ud-q4_k_xl" "Muse-Glimmer 1.5 30B (Strata, deep-thought)" [ "text" "image" ];
