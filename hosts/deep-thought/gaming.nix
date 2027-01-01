@@ -29,6 +29,11 @@ in
   services.sunshine = {
     enable = true;
     capSysAdmin = true; # KMS capture (GNOME on Wayland)
+    # KMS only: otherwise Sunshine also probes the desktop portal at startup and
+    # hangs (no ports open) until someone answers GNOME's screen share dialog
+    # (2027-01-01). Side effect of any setting here: the web UI can no longer
+    # change the configuration, only credentials and pairing.
+    settings.capture = "kms";
   };
 
   # Moonlight ports without the web UI (47990).
