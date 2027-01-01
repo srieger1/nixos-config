@@ -15,6 +15,7 @@
 #     unit still downloading/loading its model (running, /health not OK)
 #   - a running docker container other than strata-* (containerlab labs)
 #   - a sleep-blocking inhibitor (`systemd-inhibit --what=sleep ...`)
+#   - gaming mode (gaming.nix): gamepads don't count as desktop input
 # Only after IDLE_MINUTES without any of these: systemctl suspend.
 # Wake again via Wake-on-LAN (enp5s0, MAC d8:5e:d3:58:12:74).
 { pkgs, lib, ... }:
@@ -60,6 +61,9 @@ let
       echo "$cpu" > "$cpufile"
       delta=$(( cpu - prev ))
       if [ "$delta" -ge ${toString agentCpuSeconds} ]; then busy "agent (''${delta}s cpu)"; fi
+
+      # Gaming mode (gaming.nix): never suspend automatically.
+      if [ -e /run/gaming-mode ]; then busy gaming-mode; fi
 
       # SSH connections (inbound :22).
       if [ -n "$(ss -Htn state established '( sport = :22 )')" ]; then busy ssh; fi
