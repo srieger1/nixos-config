@@ -61,6 +61,9 @@
     memory = 8192;
     additionalSpace = "4G";
   };
+  # CPU type "host": with the PVE default CPU type claude-code did not run
+  # (2027-01-01). Set by hand on the live VM; this covers re-imports.
+  proxmox.qemuExtraConf.cpu = "host";
   # No cloud-init: hostname and DHCP come from this config, so the guest is
   # self-contained. Pin the VM's DHCP lease in the router
   # (the address the existing ~/.ssh/config entry uses) or switch to a
@@ -70,6 +73,19 @@
   # The agent CLI closure (claude-code, omp, pi, opencode, paseo, hermes) is
   # far larger than rura-penthe's: diskSize "auto" sizes the image to fit it.
   virtualisation.diskSize = "auto";
+
+  # Needed by plain `nix-shell -p` too: NIX_PATH is nixpkgs=flake:nixpkgs.
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+  # Safety net for parallel agent sessions (no OOM kill at the first peak).
+  # Created on boot/activation, so it does not enlarge the VMA image — but
+  # enlarge the disk in PVE before the first boot after an import (see above).
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 8192; # MiB
+    }
+  ];
 
   networking = {
     hostName = "omnius";
@@ -136,6 +152,7 @@
     vim
     htop
     git
+    tmux # interactive agent sessions that survive an SSH disconnect
 
     # devenv.sh project environments (agents run devenv shells in repo work).
     # On caladan/giedi-prime this comes via modules/nixos/packages-common.nix;
