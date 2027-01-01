@@ -215,7 +215,8 @@ in
             {
               # a failing backup is UnitFehlgeschlagen; this is for one that never starts
               alert = "BackupUeberfaellig";
-              expr = ''time() - node_systemd_timer_last_trigger_seconds{name=~"(borgbackup|restic|backup|postgresqlBackup).*"} > 36 * 3600'';
+              # a reboot resets the last run to 0, so count from the boot at the earliest
+              expr = ''time() - clamp_min(node_systemd_timer_last_trigger_seconds{name=~"(borgbackup|restic|backup|postgresqlBackup).*"}, scalar(node_boot_time_seconds)) > 36 * 3600'';
               for = "15m";
               text = "{{ $labels.name }} lief zuletzt vor {{ $value | humanizeDuration }}.";
             }
