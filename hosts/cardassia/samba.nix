@@ -8,6 +8,7 @@
 let
   admin = "flex";
   second = private.sambaSecondUser.name;
+  haBackup = "habackup";
 
   # Everything is group "users" + setgid, as on cardassia-old.
   mkShare = path: writers: {
@@ -66,6 +67,18 @@ in
     shell = "${pkgs.shadow}/bin/nologin";
   };
 
+  # Home Assistant (HAOS VM 130 on pve1) writes its own backups here. Below
+  # /var/backup, so borg and restic (backup.nix) pick them up. Old backups are
+  # deleted by Home Assistant itself. Samba only, no shell login.
+  users.users.${haBackup} = {
+    isSystemUser = true;
+    group = haBackup;
+  };
+  users.groups.${haBackup} = { };
+  systemd.tmpfiles.rules = [
+    "d /var/backup/homeassistant 0700 ${haBackup} ${haBackup} -"
+  ];
+
   services.samba = {
     enable = true;
     openFirewall = true;
@@ -97,6 +110,11 @@ in
       };
       ${admin} = mkPersonal "/media/userdata/${admin}" admin;
       ${second} = mkPersonal "/media/userdata/${second}" second;
+
+      "homeassistant" = mkPersonal "/var/backup/homeassistant" haBackup // {
+        "browseable" = "no";
+        "force group" = haBackup;
+      };
     };
   };
 

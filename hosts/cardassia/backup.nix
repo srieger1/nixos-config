@@ -19,7 +19,7 @@ let
     "/etc"
     "/home"
     "/root"
-    "/var/backup" # postgres + vaultwarden dumps
+    "/var/backup" # postgres + vaultwarden dumps, Home Assistant backups (samba.nix)
     "/var/lib"
   ];
 
