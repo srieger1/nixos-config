@@ -170,6 +170,27 @@
     pi-coding-agent
     opencode
     paseo
+
+    # Wake deep-thought (suspends when idle) and wait until ssh answers, e.g.
+    # before using its Strata models. Magic packet: same LAN only.
+    (writeShellApplication {
+      name = "wake-deep-thought";
+      runtimeInputs = [ wakeonlan netcat coreutils ];
+      text = ''
+        host=deep-thought.tail58cb2.ts.net
+        up() { timeout 4 nc -z -w 3 "$host" 22 2>/dev/null; }
+        if up; then echo "deep-thought is already awake"; exit 0; fi
+        for _ in $(seq 1 12); do
+          wakeonlan -i 192.168.78.255 d8:5e:d3:58:12:74 >/dev/null
+          for _ in 1 2; do
+            if up; then echo "deep-thought is awake"; exit 0; fi
+            sleep 3
+          done
+        done
+        echo "deep-thought did not answer within about 2 minutes" >&2
+        exit 1
+      '';
+    })
   ];
 
   # containerlab + docker: agents build and deploy network labs on this host
