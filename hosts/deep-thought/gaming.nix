@@ -25,6 +25,9 @@ let
 in
 {
   programs.steam.enable = true;
+  # Streaming to the RTMP server on cardassia (hosts/cardassia/rtmp.nix has
+  # server and stream key format). Source on GNOME: "Screen Capture (PipeWire)".
+  programs.obs-studio.enable = true;
 
   services.sunshine = {
     enable = true;
@@ -119,6 +122,7 @@ in
   };
   # Otherwise Sunshine would also run in flex's session and the GDM greeter.
   systemd.user.services.sunshine = {
+    restartIfChanged = false; # a deploy must not cut a running stream
     unitConfig.ConditionUser = "gaming";
     after = [ "gaming-mode-session.service" ];
   };
@@ -147,6 +151,7 @@ in
   '';
 
   environment.systemPackages = [
+    pkgs.lutris # Battle.net / StarCraft II and other non-Steam games
     (pkgs.writeShellApplication {
       name = "gaming-mode";
       text = ''
