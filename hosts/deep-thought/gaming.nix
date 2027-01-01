@@ -34,6 +34,27 @@ in
     # (2027-01-01). Side effect of any setting here: the web UI can no longer
     # change the configuration, only credentials and pairing.
     settings.capture = "kms";
+    # The defaults minus "Low Res Desktop" (xrandr, useless on Wayland).
+    applications = {
+      env.PATH = "$(PATH):$(HOME)/.local/bin";
+      apps = [
+        {
+          name = "Desktop";
+          image-path = "desktop.png";
+        }
+        {
+          name = "Steam Big Picture";
+          image-path = "steam.png";
+          detached = [ "setsid steam steam://open/bigpicture" ];
+          prep-cmd = [
+            {
+              do = "";
+              undo = "setsid steam steam://close/bigpicture";
+            }
+          ];
+        }
+      ];
+    };
   };
 
   # Moonlight ports without the web UI (47990).
@@ -100,6 +121,18 @@ in
   systemd.user.services.sunshine = {
     unitConfig.ConditionUser = "gaming";
     after = [ "gaming-mode-session.service" ];
+  };
+
+  # KMS capture of a DCC-compressed framebuffer (RDNA3) comes out all black,
+  # only the cursor is visible — ffmpeg kmsgrab shows the same, so not a
+  # Sunshine bug (2027-01-01). Makes GNOME Shell render without DCC.
+  systemd.user.services."org.gnome.Shell@user" = {
+    overrideStrategy = "asDropin";
+    restartIfChanged = false; # a restart would kill the running session
+    environment = {
+      AMD_DEBUG = "nodcc";
+      PATH = lib.mkForce null; # keep the PATH of the session
+    };
   };
 
   security.polkit.extraConfig = ''
