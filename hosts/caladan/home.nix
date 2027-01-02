@@ -59,5 +59,9 @@
   # set as default file manager and enable its FileChooser portal backend.
   home.packages = [
     inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # 2027-01-02: paseo GUI client; talks to the local daemon (paseo.nix) and,
+    # over the tailnet, to omnius/deep-thought. Not in paseo.nix because the
+    # headless hosts import that module too.
+    pkgs.paseo-desktop
   ];
 }
