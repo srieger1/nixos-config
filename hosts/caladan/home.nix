@@ -65,6 +65,9 @@
     pkgs.paseo-desktop
   ];
 
+  # Away from home, wake-deep-thought has cardassia send the magic packet.
+  flexos.deepThought.wakeVia = "flex@cardassia.tail58cb2.ts.net";
+
   # Strata on deep-thought (../../modules/home-manager/deep-thought-ai.nix):
   # plain `pi` uses Qwen4 there, and hermes gets the key in its .env too, so
   # the providers also work from `hermes model` / the desktop app:

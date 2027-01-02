@@ -84,16 +84,24 @@ let
   '';
 
   # Wake deep-thought (suspends when idle) and wait until ssh answers. Magic
-  # packet: only from its own LAN; elsewhere this gives up after ~2 minutes.
+  # packets only work from its own LAN, so a mobile host also lets one be sent
+  # from there: wakeVia = ssh login on cardassia (same LAN, always on).
   wakeCommand = pkgs.writeShellApplication {
     name = "wake-deep-thought";
-    runtimeInputs = with pkgs; [ wakeonlan netcat coreutils ];
+    runtimeInputs = with pkgs; [ wakeonlan netcat coreutils openssh ];
     text = ''
       host=${hostName}
+      via=${lib.escapeShellArg (toString config.flexos.deepThought.wakeVia)}
       up() { timeout 4 nc -z -w 3 "$host" 22 2>/dev/null; }
       if up; then echo "deep-thought is already awake"; exit 0; fi
       for _ in $(seq 1 12); do
         wakeonlan -i 192.168.78.255 d8:5e:d3:58:12:74 >/dev/null || true
+        # After a failed login don't try again (fail2ban on cardassia).
+        if [ -n "$via" ] && ! ssh -n -o BatchMode=yes -o ConnectTimeout=5 -o HostKeyAlias=cardassia \
+          -o StrictHostKeyChecking=yes "$via" wakeonlan -i 192.168.78.255 d8:5e:d3:58:12:74 >/dev/null; then
+          echo "could not send the magic packet via $via, only trying the local network" >&2
+          via=""
+        fi
         for _ in 1 2; do
           if up; then echo "deep-thought is awake"; exit 0; fi
           sleep 3
@@ -132,27 +140,36 @@ let
   };
 in
 {
-  home.packages =
-    [ modelCommand wakeCommand ]
-    ++ dt.ompCommands # providers: models.yml, ./omp/default.nix or the host's home.nix
-    ++ lib.concatLists (lib.mapAttrsToList (provider: m: [
-      (claudeCommand provider m)
-      (piCommand provider m)
-      (hermesCommand provider m)
-    ]) models);
-
-  # ── pi ── (the binary comes from elsewhere, so package = null)
-  programs.pi-coding-agent = {
-    enable = true;
-    package = null;
-    mutableSettings = true;
-    models.providers = lib.mapAttrs piProvider models;
+  options.flexos.deepThought.wakeVia = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "flex@cardassia.tail58cb2.ts.net";
+    description = "ssh login in deep-thought's LAN that wake-deep-thought also sends the magic packet from.";
   };
 
-  # ── hermes ── extra named providers; merges into services.hermes-agent.
-  services.hermes-agent.settings.providers = lib.mapAttrs (_: m: {
-    base_url = "${host}:${toString m.port}/v1";
-    key_env = "DEEP_THOUGHT_STRATA_KEY";
-    models.${m.id}.context_length = context;
-  }) models;
+  config = {
+    home.packages =
+      [ modelCommand wakeCommand ]
+      ++ dt.ompCommands # providers: models.yml, ./omp/default.nix or the host's home.nix
+      ++ lib.concatLists (lib.mapAttrsToList (provider: m: [
+        (claudeCommand provider m)
+        (piCommand provider m)
+        (hermesCommand provider m)
+      ]) models);
+
+    # ── pi ── (the binary comes from elsewhere, so package = null)
+    programs.pi-coding-agent = {
+      enable = true;
+      package = null;
+      mutableSettings = true;
+      models.providers = lib.mapAttrs piProvider models;
+    };
+
+    # ── hermes ── extra named providers; merges into services.hermes-agent.
+    services.hermes-agent.settings.providers = lib.mapAttrs (_: m: {
+      base_url = "${host}:${toString m.port}/v1";
+      key_env = "DEEP_THOUGHT_STRATA_KEY";
+      models.${m.id}.context_length = context;
+    }) models;
+  };
 }
