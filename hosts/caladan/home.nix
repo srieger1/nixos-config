@@ -64,4 +64,16 @@
     # headless hosts import that module too.
     pkgs.paseo-desktop
   ];
+
+  # Strata on deep-thought (../../modules/home-manager/deep-thought-ai.nix):
+  # plain `pi` uses Qwen4 there, and hermes gets the key in its .env too, so
+  # the providers also work from `hermes model` / the desktop app:
+  #   ~/.config/private/hermes-deep-thought.env   (DEEP_THOUGHT_STRATA_KEY=…, 0600)
+  programs.pi-coding-agent.settings = {
+    defaultProvider = "deep-thought";
+    defaultModel = "qwen4-35b-a3b-ud-q4_k_xl";
+  };
+  services.hermes-agent.environmentFiles = [
+    "${config.home.homeDirectory}/.config/private/hermes-deep-thought.env"
+  ];
 }

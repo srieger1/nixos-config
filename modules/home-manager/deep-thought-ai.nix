@@ -1,49 +1,43 @@
 # deep-thought-ai.nix — the Strata server on deep-thought (RX 7900 XTX, see
-# hosts/deep-thought/strata.nix) as an extra provider for the agent CLIs on
-# this machine, over the tailnet:
-#   deep-thought          http://deep-thought.tail58cb2.ts.net:8080/v1  Qwen4-35B-A3B UD-Q4_K_XL (default, autostart)
-#   deep-thought-glimmer  http://deep-thought.tail58cb2.ts.net:8081/v1  Muse-Glimmer 1.5 30B   (on demand:
-#                         `ssh root@deep-thought.tail58cb2.ts.net systemctl start strata-glimmer` — stops Qwen4)
-# Wired into pi (models.json), omp (models.yml, ./omp/default.nix + omp-deep-thought),
-# hermes (providers.*) and Claude Code (`claude-deep-thought`, Anthropic API).
-# deep-thought suspends when idle — wake it with `wakeonlan d8:5e:d3:58:12:74`
-# (LAN) or run ./rebuild-switch.sh deep-thought.
+# hosts/deep-thought/strata.nix) as backend for the agent CLIs on this
+# machine, over the tailnet. Used by caladan and omnius.
+#
+#   provider              model                                  commands
+#   deep-thought          Qwen4-35B-A3B  :8080 (default there)   {claude,pi,omp,hermes}-deep-thought
+#   deep-thought-glimmer  Muse-Glimmer 1.5 30B  :8081            {claude,pi,omp,hermes}-deep-thought-glimmer
+#
+# Only ONE of the two models is loaded at a time. Wake + switch + wait:
+#   deep-thought-model glimmer | qwen4 | status
+# The plain commands (claude, pi, omp, hermes) keep their own default model.
 #
 # Secret: the Strata API key (sops secrets/deep-thought.yaml strata/api-key)
-# lives in two 0600 files outside the store, written once from sops:
-#   ~/.config/private/strata-deep-thought.key   (bare key: pi, omp, claude)
-#   ~/.config/private/hermes-deep-thought.env   (DEEP_THOUGHT_STRATA_KEY=…: hermes)
+# lives in a 0600 file outside the store, written once per host from sops:
+#   ~/.config/private/strata-deep-thought.key   (bare key)
 #   K=$(sops -d --extract '["strata"]["api-key"]' secrets/deep-thought.yaml)
+# It is read at run time, so a host without the file still activates fine.
+# (caladan also has hermes-deep-thought.env for hermes' own model picker, see
+# hosts/caladan/home.nix.)
 { config, pkgs, lib, ... }:
 let
-  keyFile = "${config.home.homeDirectory}/.config/private/strata-deep-thought.key";
-  readKey = "!${pkgs.coreutils}/bin/cat ${keyFile}";
-  # MagicDNS FQDN: the short name can resolve to a foreign host on a WiFi with
-  # wildcard DNS, which would then receive prompts + API key over plain http.
-  host = "http://deep-thought.tail58cb2.ts.net";
-
-  qwen4 = {
-    id = "qwen4-35b-a3b-ud-q4_k_xl";
-    name = "Qwen4-35B-A3B (Strata, deep-thought)";
-    port = 8080;
-    input = [ "text" ];
+  dt = import ./deep-thought-models.nix {
+    inherit pkgs;
+    inherit (config.home) homeDirectory;
   };
-  glimmer = {
-    id = "glimmer-ud-q4_k_xl";
-    name = "Muse-Glimmer 1.5 30B (Strata, deep-thought)";
-    port = 8081;
-    input = [ "text" "image" ];
-  };
-  context = 131072;
-  maxTokens = 16384;
+  inherit (dt) keyFile host hostName context maxTokens models;
+  cat = "${pkgs.coreutils}/bin/cat";
 
-  piProvider = m: {
+  # Muse-Glimmer thinks at "xhigh" when a request names no level (Strata
+  # default, strength 512 vs. 32 for medium) — far too slow for agent turns on
+  # this card. So every glimmer command asks for medium unless told otherwise.
+  isGlimmer = provider: provider == "deep-thought-glimmer";
+
+  piProvider = provider: m: {
     baseUrl = "${host}:${toString m.port}/v1";
     api = "openai-completions";
-    apiKey = readKey;
+    apiKey = "!${cat} ${keyFile}";
     compat = {
       supportsDeveloperRole = false;
-      supportsReasoningEffort = false;
+      supportsReasoningEffort = isGlimmer provider;
     };
     models = [
       {
@@ -56,60 +50,109 @@ let
     ];
   };
 
-  # Claude Code against deep-thought's Strata (Anthropic-compatible
-  # /v1/messages; settings from `strata connect claude-code`). Separate
-  # command: plain `claude` keeps using Anthropic.
-  claudeDeepThought = pkgs.writeShellScriptBin "claude-deep-thought" ''
-    export ANTHROPIC_BASE_URL=${host}:${toString qwen4.port}
-    ANTHROPIC_AUTH_TOKEN="$(cat ${keyFile})"
+  # Claude Code: Anthropic-compatible /v1/messages (settings from
+  # `strata connect claude-code`).
+  claudeCommand = provider: m: pkgs.writeShellScriptBin "claude-${provider}" ''
+    ANTHROPIC_AUTH_TOKEN="$(${cat} ${keyFile})" || exit 1
     export ANTHROPIC_AUTH_TOKEN
+    export ANTHROPIC_BASE_URL=${host}:${toString m.port}
     unset ANTHROPIC_API_KEY
-    export ANTHROPIC_MODEL=${qwen4.id}
-    export ANTHROPIC_SMALL_FAST_MODEL=${qwen4.id}
-    export ANTHROPIC_DEFAULT_SONNET_MODEL=${qwen4.id}
-    export ANTHROPIC_DEFAULT_OPUS_MODEL=${qwen4.id}
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL=${qwen4.id}
+    export ANTHROPIC_MODEL=${m.id}
+    export ANTHROPIC_SMALL_FAST_MODEL=${m.id}
+    export ANTHROPIC_DEFAULT_SONNET_MODEL=${m.id}
+    export ANTHROPIC_DEFAULT_OPUS_MODEL=${m.id}
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL=${m.id}
     export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
     export DISABLE_AUTOUPDATER=1
     export DISABLE_TELEMETRY=1
     export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${toString context}
     export CLAUDE_CODE_MAX_OUTPUT_TOKENS=${toString maxTokens}
+    ${lib.optionalString (isGlimmer provider) ''
+      export CLAUDE_CODE_EFFORT_LEVEL="''${CLAUDE_CODE_EFFORT_LEVEL:-medium}"
+    ''}
     exec claude "$@"
   '';
+
+  piCommand = provider: m: pkgs.writeShellScriptBin "pi-${provider}" ''
+    exec pi --provider ${provider} --model ${m.id} ${lib.optionalString (isGlimmer provider) "--thinking medium"} "$@"
+  '';
+
+  hermesCommand = provider: m: pkgs.writeShellScriptBin "hermes-${provider}" ''
+    DEEP_THOUGHT_STRATA_KEY="$(${cat} ${keyFile})" || exit 1
+    export DEEP_THOUGHT_STRATA_KEY
+    exec hermes --provider ${provider} --model ${m.id} ${lib.optionalString (isGlimmer provider) "--reasoning medium"} "$@"
+  '';
+
+  # Wake deep-thought (suspends when idle) and wait until ssh answers. Magic
+  # packet: only from its own LAN; elsewhere this gives up after ~2 minutes.
+  wakeCommand = pkgs.writeShellApplication {
+    name = "wake-deep-thought";
+    runtimeInputs = with pkgs; [ wakeonlan netcat coreutils ];
+    text = ''
+      host=${hostName}
+      up() { timeout 4 nc -z -w 3 "$host" 22 2>/dev/null; }
+      if up; then echo "deep-thought is already awake"; exit 0; fi
+      for _ in $(seq 1 12); do
+        wakeonlan -i 192.168.78.255 d8:5e:d3:58:12:74 >/dev/null || true
+        for _ in 1 2; do
+          if up; then echo "deep-thought is awake"; exit 0; fi
+          sleep 3
+        done
+      done
+      echo "deep-thought did not answer within about 2 minutes" >&2
+      exit 1
+    '';
+  };
+
+  # Switching goes through strata-switch on deep-thought (strata.nix). omnius'
+  # key may run nothing else there.
+  modelCommand = pkgs.writeShellApplication {
+    name = "deep-thought-model";
+    runtimeInputs = [ wakeCommand ] ++ (with pkgs; [ coreutils curl openssh ]);
+    text = ''
+      case "''${1:-}" in
+        qwen4) port=${toString models.deep-thought.port} ;;
+        glimmer) port=${toString models.deep-thought-glimmer.port} ;;
+        status) port="" ;;
+        *) echo "usage: deep-thought-model glimmer | qwen4 | status" >&2; exit 2 ;;
+      esac
+      if [ -n "$port" ]; then wake-deep-thought; fi
+      # HostKeyAlias + strict checking: wrong host = no connection.
+      ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostKeyAlias=deep-thought \
+        -o StrictHostKeyChecking=yes flex@${hostName} strata-switch "$1"
+      [ -n "$port" ] || exit 0
+      echo "waiting for the model (the very first start downloads it) ..."
+      for _ in $(seq 1 100); do
+        if curl -fs -o /dev/null --max-time 3 "${host}:$port/health"; then echo "$1 is ready"; exit 0; fi
+        sleep 3
+      done
+      echo "$1 is not ready after 5 minutes; check: deep-thought-model status" >&2
+      exit 1
+    '';
+  };
 in
 {
-  home.packages = [ claudeDeepThought ];
+  home.packages =
+    [ modelCommand wakeCommand ]
+    ++ dt.ompCommands # providers: models.yml, ./omp/default.nix or the host's home.nix
+    ++ lib.concatLists (lib.mapAttrsToList (provider: m: [
+      (claudeCommand provider m)
+      (piCommand provider m)
+      (hermesCommand provider m)
+    ]) models);
 
-  # ── pi ── (installed imperatively via `nix profile`, so package = null)
-  # Replaces the old "strata" provider (Windows deep-thought, 100.94.170.106).
+  # ── pi ── (the binary comes from elsewhere, so package = null)
   programs.pi-coding-agent = {
     enable = true;
     package = null;
     mutableSettings = true;
-    models.providers = {
-      deep-thought = piProvider qwen4;
-      deep-thought-glimmer = piProvider glimmer;
-    };
-    settings = {
-      defaultProvider = "deep-thought";
-      defaultModel = qwen4.id;
-    };
+    models.providers = lib.mapAttrs piProvider models;
   };
 
-  # ── hermes ── extra named providers (per-call choice / `hermes model`);
-  # merges into services.hermes-agent from ./hermes.nix.
-  services.hermes-agent = {
-    settings.providers = {
-      deep-thought = {
-        base_url = "${host}:${toString qwen4.port}/v1";
-        key_env = "DEEP_THOUGHT_STRATA_KEY";
-      };
-      deep-thought-glimmer = {
-        base_url = "${host}:${toString glimmer.port}/v1";
-        key_env = "DEEP_THOUGHT_STRATA_KEY";
-      };
-    };
-    environmentFiles = [ "${config.home.homeDirectory}/.config/private/hermes-deep-thought.env" ];
-  };
-  # omp: providers live in ./omp/default.nix (its models.yml is one file).
+  # ── hermes ── extra named providers; merges into services.hermes-agent.
+  services.hermes-agent.settings.providers = lib.mapAttrs (_: m: {
+    base_url = "${host}:${toString m.port}/v1";
+    key_env = "DEEP_THOUGHT_STRATA_KEY";
+    models.${m.id}.context_length = context;
+  }) models;
 }

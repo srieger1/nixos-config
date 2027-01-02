@@ -31,8 +31,18 @@ in
 
   imports = [
     ../../modules/home-manager/paseo.nix
+    ../../modules/home-manager/deep-thought-ai.nix # {claude,pi,omp,hermes}-deep-thought[-glimmer]
     inputs.hermes-agent.homeManagerModules.default
   ];
+
+  # omp comes from the system packages and keeps its own (writable) config.yml;
+  # only the deep-thought providers are managed here.
+  home.file.".omp/agent/models.yml".source = (pkgs.formats.yaml { }).generate "models.yml" {
+    providers = (import ../../modules/home-manager/deep-thought-models.nix {
+      inherit pkgs;
+      inherit (config.home) homeDirectory;
+    }).ompProviders;
+  };
 
   programs.hermes-agent = {
     enable = true;

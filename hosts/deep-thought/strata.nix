@@ -124,7 +124,15 @@ in
         environment = {
           FAMILY = "glimmer";
           MODEL = "UD-Q4_K_XL";
-          KV = "int8";
+          CONTEXT = "128k"; # = Strata's default, pinned: the clients hard-code it
+          # Was "int8" until 2027-01-01: not a Muse-Glimmer format, so the
+          # launcher dropped it and the engine chose itself — at 128k that is
+          # q4_1 unless 4 GiB stay free on top of fp16. 128k of memory costs
+          # only fp16 1.63 / q8_0 0.86 / q4_1 0.51 GiB here; q8_0 is what
+          # Strata's own planner names for a 24 GB card above 64k.
+          KV = "q8_0";
+          # No TUNE: the tuner has no settings for this family (it would log
+          # "Tuning skipped"). The DFlash-2 drafter is on by default.
           # Picture reader (mmproj) on the CPU: 0 VRAM, the whole card stays
           # for the model. The launcher still prints "[!] Pictures could not
           # be switched on … text only" (0.2.42) — FALSE ALARM: the engine
@@ -170,6 +178,29 @@ in
         -c 'mkdir -p /data/components && cp -a /opt/strata/components/. /data/components/'
     '';
   };
+
+  # `strata-switch glimmer|qwen4|status`, for a shell and as the forced command
+  # of omnius' ssh key (configuration.nix): then the request is in
+  # SSH_ORIGINAL_COMMAND, and nothing but these words is accepted.
+  environment.systemPackages = [
+    (pkgs.writeShellApplication {
+      name = "strata-switch";
+      runtimeInputs = [ config.systemd.package ];
+      text = ''
+        want="''${SSH_ORIGINAL_COMMAND:-''${1:-}}"
+        case "''${want#strata-switch }" in
+          qwen4) systemctl start strata-qwen4.service ;;
+          glimmer) systemctl start strata-glimmer.service ;;
+          status)
+            for u in strata-qwen4 strata-glimmer; do
+              echo "$u: $(systemctl is-active "$u.service" || true)"
+            done
+            ;;
+          *) echo "usage: strata-switch glimmer | qwen4 | status" >&2; exit 2 ;;
+        esac
+      '';
+    })
+  ];
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8080 8081 ];
 

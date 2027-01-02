@@ -125,6 +125,8 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKY9jyesFbszrveSupV0WlbxMjPR4kCkZe3tFkqQ9xe flex@cardassia"
       # Second key that was already in ~/.ssh/authorized_keys after install.
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILXgxgUKVzD2LIi/lllUbm9MVI0FUXKvo4dpV5HkrCAm"
+      # omnius (agent VM): may only switch/query the Strata model, no shell.
+      ''restrict,command="/run/current-system/sw/bin/strata-switch" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHBDTAAUeUHSDd3KvgpATLz735Wxu6E0Hj+Zupyn3ESm flex@omnius''
     ];
   };
 
