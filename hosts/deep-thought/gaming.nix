@@ -73,6 +73,9 @@ in
     fsType = "ext4";
     options = [ "nofail" "noatime" ];
   };
+  # Lutris runs Wine games in the Steam runtime container (umu), which hides
+  # /games: Battle.net could not find StarCraft II there (Z:\games).
+  environment.sessionVariables.PRESSURE_VESSEL_FILESYSTEMS_RW = "/games";
 
   # No wheel, no docker: no sudo, no Strata API key, no agents. Password once
   # by hand: `passwd gaming` as root.
