@@ -66,6 +66,14 @@ in
     allowedUDPPorts = [ 47998 47999 48000 48002 48010 ];
   };
 
+  # 2 TB SATA disk for games (ex Windows NTFS, ext4 since 2027-01-02). Steam:
+  # library folder /games/SteamLibrary. nofail: boots without the disk, too.
+  fileSystems."/games" = {
+    device = "/dev/disk/by-label/games";
+    fsType = "ext4";
+    options = [ "nofail" "noatime" ];
+  };
+
   # No wheel, no docker: no sudo, no Strata API key, no agents. Password once
   # by hand: `passwd gaming` as root.
   users.users.gaming = {
