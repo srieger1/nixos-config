@@ -13,4 +13,11 @@
   # sops-encrypted config.
   systemd.services.ddclient.serviceConfig.ExecStart = lib.mkForce
     "${lib.getExe config.services.ddclient.package} -file /run/ddclient/ddclient.conf --cache=/var/lib/ddclient/ddclient.cache";
+
+  # Started by its timer only (10 min after boot, then every 10 min). The
+  # module also hangs it on multi-user.target, so every switch started it, and
+  # on 2027-01-02 that failed the whole switch (exit 4): "install: invalid user
+  # 'ddclient'". The user is a systemd DynamicUser, looked up through nscd,
+  # which probably was restarting in the same switch.
+  systemd.services.ddclient.wantedBy = lib.mkForce [ ];
 }
