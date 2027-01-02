@@ -54,7 +54,13 @@ echo ""
 echo
 git diff
 echo
-read -r -e -p "Commit message [rebuild - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
+# Only ask when there is something to commit (tracked files, like commit -a).
+COMMIT_MSG=""
+DIRTY=""
+if ! git diff --quiet HEAD; then
+  DIRTY=1
+  read -r -e -p "Commit message [rebuild - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
+fi
 COMMIT_MSG=${COMMIT_MSG:-"rebuild - $HOSTNAME"}
 # A failed pull must abort: otherwise the rebuild silently re-applies the old
 # checkout (cardassia 2026-12: empty forwarded ssh agent -> no GitHub access
@@ -65,7 +71,7 @@ if ! git pull --rebase --autostash; then
   echo "  On cardassia: check the deploy key (git config core.sshCommand in ~/flexos) or the forwarded ssh-agent (ssh-add -l)." >&2
   exit 1
 fi
-git commit -a -m "$COMMIT_MSG" || true
+[ -z "$DIRTY" ] || git commit -a -m "$COMMIT_MSG" || true
 popd
 
 PRIVATE_SYNC="$HOME/.config/flexos-private-sync"

@@ -60,7 +60,13 @@ echo "====================================================="
 echo
 git diff
 echo
-read -r -e -p "Commit message [update - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
+# Only ask when there is something to commit (tracked files, like commit -a).
+COMMIT_MSG=""
+DIRTY=""
+if ! git diff --quiet HEAD; then
+  DIRTY=1
+  read -r -e -p "Commit message [update - $HOSTNAME]: " COMMIT_MSG || COMMIT_MSG=""
+fi
 COMMIT_MSG=${COMMIT_MSG:-"update - $HOSTNAME"}
 
 # A failed pull must abort (see rebuild-switch.sh: cardassia rebuilt a stale
@@ -71,7 +77,7 @@ if ! git pull --rebase --autostash; then
   echo "  On cardassia: check the deploy key (git config core.sshCommand in ~/flexos) or the forwarded ssh-agent (ssh-add -l)." >&2
   exit 1
 fi
-git commit -a -m "$COMMIT_MSG" || true
+[ -z "$DIRTY" ] || git commit -a -m "$COMMIT_MSG" || true
 popd
 
 # Pull the private ssh-config sync repo (modules/home-manager/ssh reads it

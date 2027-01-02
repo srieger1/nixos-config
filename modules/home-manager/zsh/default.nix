@@ -53,6 +53,9 @@
 
       history.size = 10000;
 
+      # "# ..." at the prompt is a comment, e.g. in pasted commands.
+      setOptions = [ "INTERACTIVE_COMMENTS" ];
+
       shellAliases = {
         #la = "ls --color -lha";
         #df = "df -h";

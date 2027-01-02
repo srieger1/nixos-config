@@ -22,6 +22,12 @@ This flake is a boring, minimalistic config using NixOS the lazy way. I've got a
 
 `update.sh` is the only place `flake.lock` is advanced (`nh os boot -u`); every other host rebuilds against the lock caladan pushed. The push is gated on `nix flake check` so a broken eval never lands for the other hosts.
 
+Commits that agents made on omnius: fetch, review, then push after a confirmation:
+
+```bash
+./pull-nix-config-from-omnius.sh            # or --detail
+```
+
 ### giedi-prime (second laptop)
 
 Same script as caladan — without the `-u` flag, so it never advances
