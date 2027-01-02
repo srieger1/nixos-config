@@ -82,6 +82,12 @@ in
     #   matrix channel; copied from caladan's ~/.config/private/hermes.env
     #   since the gateway MOVES here (same Matrix account, one gateway).
     # - OPENROUTER_API_KEY: unlocks provider "openrouter" above.
-    environmentFiles = [ "/home/flex/.config/private/hermes.env" ];
+    # - DEEP_THOUGHT_STRATA_KEY: the hermes CLI hands its turns to the running
+    #   gateway, so the key must be known there, not just in the
+    #   hermes-deep-thought* commands (401 otherwise).
+    environmentFiles = [
+      "/home/flex/.config/private/hermes.env"
+      "/home/flex/.config/private/hermes-deep-thought.env"
+    ];
   };
 }
