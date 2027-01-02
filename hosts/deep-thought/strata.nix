@@ -144,10 +144,9 @@ in
     };
   };
 
-  # Exactly one model on the card at a time; qwen4 is the default at boot.
+  # Exactly one model on the card at a time (boot default: strata-default below).
   systemd.services.strata-qwen4 = {
     conflicts = [ "strata-glimmer.service" ];
-    wantedBy = [ "multi-user.target" ];
     requires = [ "strata-components-seed.service" ];
     after = [ "strata-components-seed.service" ];
     # No restart loop on a failed (e.g. still downloading / OOM) start.
@@ -158,6 +157,27 @@ in
     requires = [ "strata-components-seed.service" ];
     after = [ "strata-components-seed.service" ];
     serviceConfig.Restart = lib.mkForce "no";
+  };
+
+  # Qwen4 is the default at boot, but NOT via wantedBy on strata-qwen4 itself:
+  # every `switch` starts inactive units of multi-user.target, which would fight
+  # a running glimmer over `conflicts` and fail the deploy (2027-01-02). This
+  # unit stays active after boot, and only acts when glimmer isn't in use.
+  systemd.services.strata-default = {
+    description = "Start the default Strata model unless another one is in use";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "strata-glimmer.service" ];
+    restartIfChanged = false;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      case "$(${config.systemd.package}/bin/systemctl show -P ActiveState strata-glimmer.service)" in
+        active | activating | reloading) echo "glimmer is in use, leaving it alone" ;;
+        *) ${config.systemd.package}/bin/systemctl start --no-block strata-qwen4.service ;;
+      esac
+    '';
   };
 
   # With STRATA_COMPONENTS_DIR set, the launcher only UPDATES an engine it
